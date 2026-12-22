@@ -1,0 +1,4 @@
+// The calm first screen, the full one and the switches at every size. node tools/calm.mjs [url]
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; mkdirSync('shots/calm', { recursive: true });
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--hide-scrollbars'] });
+await Promise.all([[1440, 900], [1024, 768], [2560, 1080], [768, 1024], [390, 844], [320, 640], [844, 390]].flatMap(([w, h]) => ['reduce', 'no-preference'].map(async (m) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 850, hasTouch: w < 850, reducedMotion: m })).newPage(); await p.goto((process.argv[2] || 'http://127.0.0.1:4322/') + '#debug'); await p.waitForSelector('.is-loaded'); await p.waitForTimeout(700); await p.screenshot({ path: `shots/calm/${w}_${m === 'reduce' ? 'calm' : 'full'}.png` }); }))); await b.close();

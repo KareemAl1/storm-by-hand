@@ -1,0 +1,5 @@
+@font-face{font-family:Bodoni;src:url(../node_modules/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-standard-normal.woff2);font-weight:400 900}
+@font-face{font-family:Any;src:url(../node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2);font-weight:100 900;font-stretch:50% 150%}
+@font-face{font-family:Schib;src:url(../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2);font-weight:400 900}
+*{margin:0;box-sizing:border-box}body{width:1440px;height:900px;overflow:hidden;position:relative}
+.abs{position:absolute}

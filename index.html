@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Storm by hand</title>
+<meta name="description" content="Before loudspeakers, theatres made weather from oak, canvas and sheet iron. Turn the crank and run the storm yourself.">
+<meta name="theme-color" content="#d9ae3c">
+<script>
+(function () { var m; try { m = localStorage.getItem('storm-motion'); } catch (e) {} document.documentElement.dataset.motion = m === 'calm' || m === 'full' ? m : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'full'; })();
+</script>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/art/poster-m.webp" media="(max-width: 820px)" fetchpriority="high">
+<link rel="preload" as="image" href="/art/poster.webp" media="(min-width: 821px)" fetchpriority="high">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<a class="skip" href="#wind">Skip to how it works</a>
+<div class="stage" aria-hidden="true"><canvas id="stage"></canvas></div>
+<div class="switches" role="group" aria-label="Sound and motion">
+  <button class="switch" id="sound" type="button" aria-pressed="false"><span class="switch__mark" aria-hidden="true"></span><span>Sound</span></button>
+  <button class="switch" id="motion" type="button" aria-pressed="true"><span class="switch__mark" aria-hidden="true"></span><span>Full motion</span></button>
+</div>
+<main>
+  <section class="hero" id="sea" aria-labelledby="title">
+    <div class="view">
+      <h1 id="title" class="vh">Storm by hand</h1>
+      <div class="hero__lede">
+        <p>Before loudspeakers, theatres made their weather from oak, canvas and sheet iron. You are holding the crank. <span class="mo">Scroll to turn it.</span></p>
+        <p class="rm calmline">Calm version. <button type="button" id="fullplease">Play it with full motion</button></p>
+      </div>
+      <div class="dial">
+        <div class="crank" id="crank" role="slider" tabindex="0" aria-label="Wind crank" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" aria-valuetext="Force 0, calm" aria-describedby="crank-help">
+          <img src="/art/crank_wheel.webp" alt="" width="384" height="384" data-wheel draggable="false"><span class="crank__arm" data-turn><img src="/art/crank_arm.webp" alt="" width="252" height="91" draggable="false"></span>
+        </div>
+        <div class="dial__text"><p class="dial__force" id="force">Calm</p><p class="dial__help" id="crank-help">Drag the handle round, or press and hold.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--wind" id="wind" aria-labelledby="wind-title">
+    <div class="view">
+      <div class="copy">
+        <h2 id="wind-title">Canvas over oak</h2>
+        <p>The wind machine is a slatted drum with canvas pulled tight over the top. Turn it and the slats rub the cloth. Turn it faster and the wind gets louder and higher.</p>
+        <p class="note">In 1874 Moynet described drums with fifteen to twenty ridges. This one has sixteen.</p>
+        <p class="live"><b id="slats">0</b> slats a second. Drag the drum round.</p>
+      </div>
+      <div class="hit hit--round" id="drum" role="slider" tabindex="0" aria-label="Wind machine drum" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" aria-valuetext="Force 0, calm"></div>
+    </div>
+  </section>
+
+  <section class="scene scene--rain" id="rain" aria-labelledby="rain-title">
+    <div class="view">
+      <div class="copy">
+        <h2 id="rain-title">Dried peas in a box</h2>
+        <p>Tip a long box with ledges inside and whatever you put in it comes out as rain. Drag either end of the box<span class="mo">, or keep scrolling and it tips itself</span>.</p>
+        <fieldset class="fill"><legend>What is in the box</legend>
+          <label><input type="radio" name="fill" value="peas" checked><span>Peas</span></label>
+          <label><input type="radio" name="fill" value="shot"><span>Shot</span></label>
+          <label><input type="radio" name="fill" value="large"><span>Large shot</span></label>
+        </fieldset>
+        <p class="live" id="sounds" aria-live="polite">Sounds like rain on a roof.</p>
+      </div>
+      <div class="hit" id="box" role="slider" tabindex="0" aria-label="Tilt of the rain box" aria-valuemin="-20" aria-valuemax="20" aria-valuenow="0" aria-valuetext="Level"></div>
+    </div>
+  </section>
+
+  <section class="scene scene--iron" id="thunder" aria-labelledby="iron-title">
+    <div class="view">
+      <div class="copy">
+        <h2 id="iron-title">A sheet of iron</h2>
+        <p>Thunder was thin metal, three feet wide and up to twelve feet long, hung from a batten with its lower edge three feet off the floor. Someone took hold of that edge and shook it.</p>
+        <p class="live">Take hold of the sheet and shake it. <span id="claps"></span></p>
+      </div>
+      <button class="hit hit--shake" id="sheet" type="button" aria-label="Shake the thunder sheet"></button>
+    </div>
+  </section>
+
+  <section class="scene scene--run" id="run" aria-labelledby="run-title">
+    <div class="view">
+      <div class="copy">
+        <h2 id="run-title">Eighty-six thunderballs</h2>
+        <p>In 1638 Nicola Sabbattini told stagehands to roll balls of some thirty pounds down a stepped wooden channel. A Covent Garden inventory of 1744 is reported to list eighty-six of them.</p>
+        <button class="act" id="roll" type="button">Roll them again</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="dennis" id="dennis" aria-labelledby="dennis-quote">
+    <blockquote id="dennis-quote"><p>“S’death! that is my Thunder.”</p></blockquote>
+    <p class="dennis__text">Alexander Pope tells the story in his notes to The Dunciad. Theatres used to make thunder by rolling metal balls in a mustard bowl, he says, until someone thought of wooden troughs with stops in them. He was not sure that John Dennis invented those. He was sure that Dennis went to another man’s tragedy, heard the noise and shouted. People started saying the thunder was stolen much later.</p>
+  </section>
+
+  <section class="scene scene--play" id="play" aria-labelledby="play-title">
+    <div class="view">
+      <div class="copy">
+        <h2 id="play-title">Your storm</h2>
+        <p>Everything is rigged. Crank the wind, hold down the rain, hit the thunder. Now push all three as far as they go.</p>
+        <p class="house" aria-live="polite" id="fallen"></p>
+      </div>
+      <div class="desk">
+        <div class="crank" id="crank2" role="slider" tabindex="0" aria-label="Wind crank" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" aria-valuetext="Force 0, calm">
+          <img src="/art/crank_wheel.webp" alt="" width="384" height="384" data-wheel draggable="false"><span class="crank__arm" data-turn><img src="/art/crank_arm.webp" alt="" width="252" height="91" draggable="false"></span>
+        </div>
+        <div class="desk__text"><p class="dial__force" id="force2">Calm</p><p class="keys">On a keyboard, hold W for wind and R for rain, and tap T for thunder.</p></div>
+        <div class="desk__acts"><button class="act" id="holdrain" type="button" aria-pressed="false">Rain</button><button class="act" id="hitthunder" type="button">Thunder</button><button class="act act--quiet" id="auto" type="button" aria-pressed="false">Play it for me</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="billwrap" id="bill" aria-labelledby="bill-title">
+    <div class="bill">
+      <h2 id="bill-title">Storm by hand</h2>
+      <p class="bill__by">performed just now by one visitor</p>
+      <dl>
+        <div><dt>Strongest wind</dt><dd id="b-peak">Calm</dd></div>
+        <div><dt>Turns of the crank</dt><dd id="b-turns">0</dd></div>
+        <div><dt>Rain</dt><dd id="b-rain">none</dd></div>
+        <div><dt>Thunderclaps</dt><dd id="b-claps">0</dd></div>
+        <div><dt>Balls rolled</dt><dd id="b-balls">0</dd></div>
+        <div><dt>The house</dt><dd id="b-house">Still standing</dd></div>
+      </dl>
+      <p class="bill__end" id="b-sound">Played in silence.</p>
+      <button class="act" id="again" type="button">Take it from the top</button>
+    </div>
+  </section>
+</main>
+
+<footer class="credits" id="credits">
+  <div class="credits__in">
+    <h2>How it was made</h2>
+    <div class="credits__cols">
+      <p>Every piece on this stage began as a flat sheet of paint texture, generated on one computer with Z-Image-Turbo. The waves, letters, ship and machines were then drawn, torn and shaded in code from those sheets. The sound is made in your browser from noise and a few oscillators. Nothing was recorded.</p>
+      <p>Set in Bodoni Moda (SIL Open Font License). Built with GSAP, Lenis (MIT) and a small WebGL sprite renderer written for this page. Z-Image-Turbo is released under Apache 2.0.</p>
+    </div>
+    <h3>Where the facts come from</h3>
+    <ul>
+      <li>Wind machine, thunder sheet and what goes in a rain box: <a href="https://etheses.whiterose.ac.uk/id/eprint/24057">Fiona Keenan’s 2019 PhD thesis</a>, which quotes Moynet (1874) and Gassner and Barber (1953).</li>
+      <li>Sabbattini’s channel and the balls of Covent Garden: <a href="https://julieandfransmuller.nl/anatomy_eng.html">Frans and Julie Muller, The Anatomy of Baroque Opera</a>. The count of eighty-six comes to us second hand.</li>
+      <li>John Dennis and his thunder: <a href="https://wordhistories.net/2017/03/22/to-steal-someones-thunder/">Word Histories</a>, quoting Pope’s notes to The Dunciad.</li>
+      <li>Names of the winds: <a href="https://weather.metoffice.gov.uk/guides/coast-and-sea">the Met Office’s Beaufort scale</a>.</li>
+    </ul>
+  </div>
+</footer>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+// First paint and fallback: the calm sea exactly as the stage draws it, without any page text
+import { chromium } from 'playwright-core'; import { writeFileSync } from 'node:fs';
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11'] });
+await Promise.all([[1440, 900, 1, ''], [390, 844, 2, '_m']].map(async ([w, h, d, n]) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: w < 800, hasTouch: w < 800, reducedMotion: 'reduce' })).newPage(); await p.goto('http://127.0.0.1:4321/#debug'); await p.waitForSelector('.is-loaded'); await p.addStyleTag({ content: 'main,footer,.sound,.skip{visibility:hidden!important}.stage{background:none!important}' }); await p.evaluate(() => { __storm.wind.auto = 1.6; }); await p.waitForTimeout(1500); writeFileSync(`shots/poster${n}.png`, await p.screenshot()); })); await b.close();

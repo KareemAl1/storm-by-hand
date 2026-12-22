@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href=base.css><style>
+body{background:#c9a53f;font-family:Bodoni;color:#14120e}
+.bg{inset:0;filter:saturate(1.22) brightness(1.06) contrast(1.03);background:url(../raw/card_63.png) 38% 62%/1610px auto}
+h1{right:52px;top:26px;font-weight:900;font-size:232px;line-height:.79;letter-spacing:-.04em;text-align:right;font-variation-settings:"opsz" 30}
+h1 span{display:inline-block}
+p{font-size:21px;line-height:1.38;font-variation-settings:"opsz" 11;font-weight:500}
+.lede{right:64px;top:446px;width:372px}
+.wind{left:60px;bottom:34px;z-index:3;color:#f3efe2;display:flex;align-items:center;gap:26px}
+.wind b{font-weight:800;font-size:64px;line-height:.9;letter-spacing:-.02em;font-variation-settings:"opsz" 40;display:block;margin-bottom:8px}
+.w1,.w2{inset:auto 0 0 0;height:330px}.w1{background:#efeee6}.w2{background:url(../raw/card_63.png) 47% 71%/4700px auto;filter:brightness(.62) saturate(1.15)}.sh{filter:drop-shadow(10px -8px 14px #0009);inset:0}</style><div class="abs bg"></div>
+<div class="abs sh"><div class="abs w1" id=w1></div><div class="abs w2" id=w2></div></div><h1 class=abs id=h></h1>
+<p class="abs lede">Before loudspeakers, theatres made weather by hand, from oak, canvas and sheet iron. You are holding the crank. Scroll to turn it.</p>
+<div class="abs wind"><div><b>Near gale</b><p>Slow down and it drops to a breeze.</p></div>
+<svg width=118 height=118 viewBox="-59 -59 118 118" fill=none stroke=#f3efe2 stroke-width=3><circle r=40 /><g id=s></g><g transform="rotate(-38)" stroke-width=7 stroke-linecap=round><path d="M0 0H48"/><circle cx=48 r=7 fill=#f0431c stroke=#f0431c /></g><circle r=5 fill=#f3efe2 /></svg></div>
+<script>
+let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const crest=x=>92+70*Math.sin(x/330-.4)+58*Math.max(0,(x-560)/880)*1.5;
+const A=[],B=[];for(let x=-10;x<=1450;x+=7){const y=crest(x);const j=(R()-.5)*7;A.push([x,y+j]);B.push([x+(R()-.5)*5,y+13+9*Math.sin(x/61)+(R()-.5)*9])}
+const poly=p=>`polygon(${p.map(q=>q.map(v=>v.toFixed(1)+"px").join(" ")).join(",")},1450px 340px,-10px 340px)`;w1.style.clipPath=poly(A);w2.style.clipPath=poly(B);
+
+const L=["Storm","by hand"];h.innerHTML=L.map((l,r)=>[...l].map((c,i)=>c==" "?"&nbsp;":`<span style="transform:skewX(${-3-i*3.1-r*1}deg) translateY(${[0,-3,4,-6,-10,-14,-20][i]}px) rotate(${i*1.1}deg)">${c}</span>`).join("")).join("<br>");
+s.innerHTML=[...Array(16)].map((_,i)=>`<path d="M36 0H44" transform="rotate(${i*22.5})"/>`).join("")
+</script>
