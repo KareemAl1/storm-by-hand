@@ -8,20 +8,20 @@ def over(A, B, sh=.45, r=3):
     return np.dstack([C[..., :3] * (1 - a) + B[..., :3] * a, np.maximum(A[..., 3], B[..., 3])])
 FL = dict(wind=((20, 84, 66), "p_sea_dark", .55), rain=((22, 44, 82), "p_sea_dark", .6), iron=((25, 23, 21), "p_black", .5), chalk=((236, 230, 214), "p_cloth_241", .5))
 def flat(n):
-    col, tex, amt = FL[n]; k = 1.0; W, H = 1300, 1090; rng = R("flat" + n)
-    t = tile(paint(tex)[120:1000, 120:1000] if tex != "p_black" else paint(tex), H, W, 0, 0, 1.5); g = t.mean(-1, keepdims=True); b = np.array(col, np.float32) * (1 + amt * (g / g.mean() - 1))
+    col, tex, amt = FL[n]; z = ZOOM["z"] = 2.8 if BIG else 1.0; W, H = int(1300 * z), int(1090 * z); rng = R("flat" + n)
+    t = tile(paint(tex)[120:1000, 120:1000] if tex != "p_black" else paint(tex), H, W, 0, 0, 1.5 * z); g = t.mean(-1, keepdims=True); b = np.array(col, np.float32) * (1 + amt * (g / g.mean() - 1))
     for _ in range(54):                                       # broad scenic brush, low contrast so words can sit on it
-        x0, y0 = rng.uniform(-100, W), rng.uniform(-150, H); a = rng.normal(1.25, .22); L = rng.uniform(260, 760); q = np.linspace(0, 1, 60)
-        p = np.c_[x0 + np.cos(a) * L * q + 30 * np.sin(q * 2.6), y0 + np.sin(a) * L * q]; lay2(b, p, rng.uniform(50, 130), rng, np.array(col) * rng.uniform(.72, 1.34) if n != "chalk" else np.array(col) * rng.uniform(.93, 1.05), rng.uniform(.25, .55))
-    b *= (1 + .07 * noise((H, W), 240, rng, 1.4))[..., None]
-    y = np.arange(-20, H + 21, 10.0); e = 46 + 92 * (y / H) + nd.gaussian_filter1d(rng.normal(0, 1, y.size), 5) * 42 + nd.gaussian_filter1d(rng.normal(0, 1, y.size), 1.4) * 6
-    s = poly_sdf(np.r_[np.c_[e, y], [[W + 200, H + 200], [W + 200, -200]]], H, W); s = np.minimum(s, 400)
-    im = finish(b, s, rng, edge=17, rough=6, fine=1.4, k=1.0, var=1.1); return "flat_" + n, save("flat_" + n, im, 1.25, 78)
+        x0, y0 = rng.uniform(-100, 1300), rng.uniform(-150, 1090); a = rng.normal(1.25, .22); L = rng.uniform(260, 760); q = np.linspace(0, 1, 60)
+        p = np.c_[x0 + np.cos(a) * L * q + 30 * np.sin(q * 2.6), y0 + np.sin(a) * L * q]; lay2(b, p * z, rng.uniform(50, 130) * z, rng, np.array(col) * rng.uniform(.72, 1.34) if n != "chalk" else np.array(col) * rng.uniform(.93, 1.05), rng.uniform(.25, .55))
+    b *= (1 + .07 * noise((H, W), 240 * z, rng, 1.4))[..., None]
+    y = np.arange(-20, 1090 + 21, 10.0); e = 46 + 92 * (y / 1090) + nd.gaussian_filter1d(rng.normal(0, 1, y.size), 5) * 42 + nd.gaussian_filter1d(rng.normal(0, 1, y.size), 1.4) * 6
+    s = poly_sdf(np.r_[np.c_[e, y], [[1500, 1290], [1500, -200]]] * z, H, W); s = np.minimum(s, 400 * z)
+    im = finish(b, s, rng, edge=17 * z, rough=6 * z, fine=1.4 * z, k=z, var=1.1); ZOOM["z"] = 1.0; return "flat_" + n, save("flat_" + n, im, 1.25, 78)
 def lay2(b, p, w, rng, col, gain):
     """scenic stroke: bristle marks from a real stroke, but in any flat colour"""
     H, W = b.shape[:2]; tmp = np.zeros_like(b); one = np.zeros_like(b)
     x0, y0 = np.maximum(p.min(0).astype(int) - int(w), 0); x1, y1 = p.max(0).astype(int) + int(w); x1, y1 = min(x1, W), min(y1, H)
-    if x1 - x0 < 8 or y1 - y0 < 8: return
+    if min(x1 - x0, y1 - y0) < 8 * ZOOM["z"]: return
     c = np.zeros((y1 - y0, x1 - x0, 3), np.float32); lay(c, None, p - [x0, y0], w, rng, dry=.8, white=True); m = c.mean(-1, keepdims=True) / 235
     b[y0:y1, x0:x1] = b[y0:y1, x0:x1] * (1 - m * gain) + col * m * gain * (.75 + .4 * m)
 def drum():
@@ -80,8 +80,8 @@ def thunder():
 def bill():
     r = []; k = 1.0; W, H = 760, 1040; rng = R("bill"); b = tile(paint("p_cloth_242")[60:1200, 60:1900], H, W, 700, 200, 1.0); g = b.mean(-1, keepdims=True); b = np.array([242, 236, 219]) * (g / g.mean()) ** .7; b *= (1 + .05 * noise((H, W), 200, rng))[..., None]
     gy, gx = np.mgrid[0:H, 0:W].astype(np.float32); s = np.minimum(np.minimum(gx - 16, W - 16 - gx), np.minimum(gy - 16, H - 16 - gy)); r.append(("bill", save("bill", finish(b, s, rng, edge=9, rough=5, fine=1.3, k=1.0, var=1.2), 1, 76)))
-    W, H = 2000, 90; t = tile(paint("p_black"), H, W, 0, 0, 1.4) * np.array([.8, .74, .66]); x = np.arange(-20, W + 21, 8.0); e = nd.gaussian_filter1d(rng.normal(0, 1, x.size), 7, mode="wrap") * 46 + 42; e[-6:] = e[:6]; s = poly_sdf(np.r_[np.c_[x, e], [[W + 100, H + 200], [-100, H + 200]]], H, W)
-    r.append(("tear", save("tear", finish(t, np.minimum(s, 300), rng, edge=13, rough=5, fine=1.3, k=1.0), 1, 80))); return "bill", r
+    z = 2 if BIG else 1; W, H = 2000 * z, 90 * z; t = tile(paint("p_black"), H, W, 0, 0, 1.4 * z) * np.array([.8, .74, .66]); x = np.arange(-20, 2021, 8.0); e = nd.gaussian_filter1d(rng.normal(0, 1, x.size), 7, mode="wrap") * 46 + 42; e[-6:] = e[:6]; s = poly_sdf(np.r_[np.c_[x, e], [[2100, 290], [-100, 290]]] * z, H, W)
+    r.append(("tear", save("tear", finish(t, np.minimum(s, 300 * z), rng, edge=13 * z, rough=5 * z, fine=1.3 * z, k=float(z)), 1, 80))); return "bill", r
 ALL2 = {**{f"flat_{n}": n for n in FL}, "drum": drum, "frame": frame, "canvas": canvas, "ribbon": ribbon, "rainbox": rainbox, "thunder": thunder, "bill": bill}
 def go(n): t = time.time(); f = ALL2[n]; return n, (flat(f) if isinstance(f, str) else f()), round(time.time() - t, 1)
 if __name__ == "__main__":

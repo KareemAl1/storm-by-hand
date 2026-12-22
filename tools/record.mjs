@@ -30,7 +30,7 @@ const director = (kind) => {
   }
   window.__len = T0; let cur = -1, op = 0; window.__step = (T, dt) => { const i = S.findIndex((s) => T >= s.a && T < s.b); if (i >= 0) { const s = S[i]; s.f((T - s.a) / (s.b - s.a), dt, i !== cur); cur = i; op += ((s.show ? 1 : 0) - op) * .15; } dot.style.opacity = op; dot.style.transform = `translate(${px}px,${py}px) scale(${held ? .8 : 1})`; };
 };
-const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--hide-scrollbars'] }), errs = [], t00 = Date.now();
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'] }), errs = [], t00 = Date.now();
 const film = async (k) => {
   const [w, h, dpr] = SIZE, c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: dpr === 2, hasTouch: dpr === 2 }), p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text())); await p.addInitScript(setup);
   await p.goto(url + '#debug'); await p.waitForSelector('.is-loaded', { timeout: 30000 }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(600); await p.evaluate(director, kind);

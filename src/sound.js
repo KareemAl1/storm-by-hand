@@ -1,10 +1,10 @@
-// Everything you hear is made here from noise and a few oscillators. No recordings. Off until asked for.
+// Everything you hear is made here from noise and a few oscillators. No recordings. Silent until main.js opens the gain.
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export function createSound(ctx) {
   const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = .004; comp.release.value = .22; const soft = ctx.createWaveShaper(); soft.curve = Float32Array.from({ length: 1025 }, (_, i) => .86 * Math.tanh((i / 512 - 1) * 1.7)); soft.connect(ctx.destination); comp.connect(G(.56, soft));
   // a soft ceiling just above, so the loudest clap cannot clip
-  const out = G(1, comp);
+  const out = G(0, comp);
   const len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let b0 = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = .97 * b0 + .03 * w; d[i] = w * .5 + b0 * 3.2; }
   const noise = (to, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, Math.random() * 3); return s; };
   // wind: cloth hiss through two moving bands, chopped by sixteen slats a turn

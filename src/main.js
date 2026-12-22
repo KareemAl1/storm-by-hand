@@ -6,6 +6,7 @@ import { drawSea, letBolt, hideBolt, settleSea, seaSprites } from './sea.js';
 import { house, shakeHouse, stepHouse } from './house.js';
 import { drawWind, windHit, drawRain, stepRain, rainHit, rain, drawFall, drawIron, stepIron, ironHit, iron, clap, drawRun, stepRun, roll, run, machineSprites } from './machines.js';
 import { chooseMotion, isCalm, onMotion } from './motion.js';
+import { createQuality } from './quality.js';
 import { clamp, step, quiet, corner, shake, isNarrow } from './scenery.js';
 import { mountCrank } from './crank.js';
 import { wind, stepWind, scrollTurn, toSpeed, NAMES } from './wind.js';
@@ -24,9 +25,14 @@ const pager = { scrollTo: (y, o) => { if (lenis) lenis.scrollTo(y, o); else wind
 const ids = ['sea', 'wind', 'rain', 'thunder', 'run', 'dennis', 'play', 'bill', 'credits'], box = {}; let vh = 1, u = 1, W = 1600;
 const place = (el, r) => Object.assign(el.style, { left: `${r.x / u}px`, top: `${r.y / u}px`, width: `${r.w / u}px`, height: `${r.h / u}px` });
 const copyBox = {}, hub = {}; let words = [];
-let dpr = Math.min(devicePixelRatio || 1, 1.5);
+// three sizes of the same drawings: phones, ordinary screens, and big or dense ones. A narrow window with a mouse is
+// no phone, and a page that loads out of sight can report a tiny screen, so neither size is believed alone. Tablets and small machines keep the middle size, because the large one takes about half a gigabyte of graphics memory
+const small = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight, screen.width, screen.height) < 600, big = () => !small && S?.most >= 8192 && Math.max(innerHeight, screen.height) * (devicePixelRatio || 1) > 1300 && matchMedia('(pointer: fine)').matches && (navigator.deviceMemory ?? 8) >= 8 && !navigator.connection?.saveData;
+// the screen can change under an open page: dragged to a sharper monitor, or loaded out of sight and shown later
+let tier = small ? 'm' : big() ? 'l' : '', arrived = false, ratio = devicePixelRatio;
+const dots = (h) => Math.min(devicePixelRatio || 1, small ? 2 : Math.max(1, 2200 / h)) * quality.level, size = () => { const h = $('.stage').clientHeight; S?.resize(innerWidth, h, dots(h)); dirty = 3; }, quality = createQuality(size);
 function fit() {
-  const h = $('.stage').clientHeight, y = scrollY; vh = innerHeight; u = 1000 / h; W = innerWidth * u; S?.resize(innerWidth, h, dpr);
+  const h = $('.stage').clientHeight, y = scrollY; vh = innerHeight; u = 1000 / h; W = innerWidth * u; S?.resize(innerWidth, h, dots(h));
   for (const id of ids) { const el = $(`#${id}`), r = el.getBoundingClientRect(), c = el.querySelector('.hero__lede, .copy'), v = el.querySelector('.view'); box[id] = { top: r.top + y, h: r.height }; if (c && v) { const b = c.getBoundingClientRect(), t = v.getBoundingClientRect(); copyBox[id] = { x: b.left * u, y: (b.top - t.top) * u, w: b.width * u, h: b.height * u }; } }
   // words that can pass under the two switches. A pinned view is measured from its own top, the rest from the top of the page
   words = [...document.querySelectorAll('main :is(h2, p, fieldset, dl, button.act)')].map((e) => { const r = e.getBoundingClientRect(), v = S?.ok && e.closest('.view'), vr = v && v.getBoundingClientRect(); return { id: e.closest('section').id, l: r.left, r: r.right, t: r.top - (v ? vr.top : -y), b: r.bottom - (v ? vr.top : -y), pin: v ? vr.height : 0 }; }).filter((t) => t.r > t.l);
@@ -60,10 +66,18 @@ function auto(on) { const b = $('#auto'); b.setAttribute('aria-pressed', on); b.
 $('#auto').addEventListener('click', () => auto(!show.tl));
 $('#again').addEventListener('click', () => { pager.scrollTo(0, { duration: 2.4 }); wind.peak = 0; wind.turns = 0; iron.claps = 0; rain.secs = 0; house.times = 0; balls = 0; });
 
-/* ---- sound, off until asked for ---- */
-let sound = null, loud = false, heardAny = false;
-$('#sound').addEventListener('click', async () => { const b = $('#sound'); loud = !loud; if (loud && !sound) { const { createSound } = await import('./sound.js'); sound = createSound(new AudioContext()); } if (loud) { heardAny = true; await sound.ctx.resume(); sound.out.gain.setTargetAtTime(1, sound.ctx.currentTime, .15); } else { sound.out.gain.setTargetAtTime(0, sound.ctx.currentTime, .06); setTimeout(() => { if (!loud) sound.ctx.suspend(); }, 400); } b.setAttribute('aria-pressed', loud); });
-document.addEventListener('visibilitychange', () => { if (!sound) return; if (document.hidden) sound.ctx.suspend(); else if (loud) sound.ctx.resume(); });
+/* ---- sound: on from the start. Browsers keep a page silent until the first click, tap or key, so that is when it comes in.
+   Where a browser allows it sooner it still waits for the page to have focus: a page nobody is looking at makes no noise ---- */
+let sound = null, making = null, loud = false, heardAny = false, want = true; const KEEP = 'storm-sound', soundBtn = $('#sound'); try { want = sessionStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
+const waiting = () => { root.classList.toggle('is-waiting', want && !loud); if (box.sea) fit(); }, told = () => { soundBtn.setAttribute('aria-pressed', want); waiting(); }; told();
+const make = () => making ??= import('./sound.js').then(({ createSound }) => { sound = createSound(new AudioContext()); sound.ctx.addEventListener('statechange', () => { lost(); hear(); }); hear(); });
+let lostAt = -1e4; const lost = () => { if (!loud || document.hidden || sound.ctx.state === 'running') return; loud = false; const t = performance.now(); if (t - lostAt > 5000) sound.ctx.resume().catch(() => {}); lostAt = t; setTimeout(waiting, 600); };   // headphones pulled out, a phone call: ask for it back once, after that the next click does it
+addEventListener('focus', () => hear()); function hear() { if (loud || !want || sound?.ctx.state !== 'running' || !document.hasFocus()) return; const first = !heardAny; loud = heardAny = true; sound.out.gain.setTargetAtTime(1, sound.ctx.currentTime, first ? .7 : .15); waiting(); }   // the first time it swells up, so nobody jumps
+const turnOn = () => { if (sound) { sound.ctx.resume().catch(() => {}); hear(); } else make().then(() => sound.ctx.resume()).catch(() => { making = null; }); };
+const turnOff = () => { loud = false; if (!sound) return; sound.out.gain.setTargetAtTime(0, sound.ctx.currentTime, .06); setTimeout(() => { if (!loud) sound.ctx.suspend(); }, 400); };
+soundBtn.addEventListener('click', () => { want = !loud; try { sessionStorage.setItem(KEEP, want ? 'on' : 'off'); } catch { /* as above */ } if (want) turnOn(); else turnOff(); told(); });
+{ const signs = ['pointerdown', 'pointerup', 'keydown'], wake = (e) => { if (want && !loud && !soundBtn.contains(e.target)) turnOn(); }; for (const n of signs) addEventListener(n, wake, true); }   // the switch answers for itself
+document.addEventListener('visibilitychange', () => { if (!sound) return; if (document.hidden) sound.ctx.suspend(); else if (want && heardAny) sound.ctx.resume().catch(() => {}); });
 rain.onHit = (f, v) => { if (loud) sound.knock(f, v); }; iron.onClap = (v) => { if (loud) sound.clap(v); }; run.onThud = (v, p) => { if (loud) sound.thud(v, p); };
 
 /* ---- titles lean with the wind, letter by letter ---- */
@@ -76,13 +90,14 @@ function lean(t, dt) { for (const T of titles) { const b = box[T.id]; if (!b) co
 const at = (id) => { const b = box[id], y = scrollY; return { enter: clamp((y + vh - b.top) / vh), p: clamp((y - b.top) / Math.max(1, b.h - vh)) }; };
 const slide = (e) => still ? (e > .5 ? 1 : 0) : 1 - Math.pow(1 - clamp(e / .94), 1.7);
 const fades = {}, views = {}; for (const id of ['sea', 'wind', 'rain', 'thunder', 'run', 'play']) views[id] = $(`#${id} .view`); views.dennis = $('#dennis'); const lede = $('.hero__lede'); let ledeV = '1';
-const settled = { sea: null, wind: null, rain: null, play: null }; let ready = false, loaded = {}, dirty = 3, now = 0, last = 0, prevY = scrollY, balls = 0, wasDone = 0, slow = 0, frames = 0, prevAngle = 0, slatsShown = '', pose = -1, dark = null, foot = null, crossed = false, fell = false, leanBox = ''; const boxEl = $('#box');
+const settled = { sea: null, wind: null, rain: null, play: null }; let ready = false, loaded = {}, dirty = 3, now = 0, last = 0, prevY = scrollY, balls = 0, wasDone = 0, prevAngle = 0, slatsShown = '', pose = -1, dark = null, foot = null, crossed = false, fell = false, leanBox = ''; const boxEl = $('#box');
 wind.turns = 0; wind.key = 0;
 function frame(time) {
   const raw = time - last, dt = Math.min(.05, raw || .016); last = now = time; lenis?.raf(time * 1000);
   const y = scrollY, dY = y - prevY; prevY = y; if (!still) scrollTurn(dY / dt); if (dY) dirty = 3;
   stepWind(dt, still ? 0 : time, still); if (wind.speed > 1.2) wind.turns += wind.speed * dt / (Math.PI * 2); cranks.forEach((c) => c()); shake.v *= Math.exp(-dt / .12);
   if (!box.sea) return;
+  if (devicePixelRatio !== ratio) { ratio = devicePixelRatio; fit(); sharpen(); }   // no resize event tells of this
   const E = { wind: at('wind'), rain: at('rain'), iron: at('thunder'), run: at('run'), play: at('play') }, shut = { wind: slide(E.wind.enter), rain: slide(E.rain.enter), iron: slide(E.iron.enter), run: slide(E.run.enter) }, open = slide(E.play.enter), dusk = E.run.enter >= 1 && open > 0;
   const live = { rain: shut.rain > 0 && shut.iron < 1, iron: shut.iron > .3 && shut.run < 1, run: shut.run > 0 && open < 1 };
   if (live.rain) { stepRain(W, dt, E.rain.p, { still }); const r = rain.tilt.toFixed(3); if (r !== leanBox) boxEl.style.rotate = `${leanBox = r}rad`; } else { const to = show.rain; rain.level += (to - rain.level) * (1 - Math.exp(-dt / .35)); if (dusk && rain.level > .3) rain.secs += dt; }
@@ -112,12 +127,12 @@ function frame(time) {
   if (live.run && loaded.run) drawRun(S, time, shut.run * (1 - open), Math.max(0, y - (box.run.top + box.run.h - vh)) * u, o);
   S.flash = Math.max(0, S.flash - (dusk || shut.wind < 1 ? 0 : dt / .34));
   // if the machine cannot keep up, draw fewer pixels before dropping frames
-  if (raw > .0215) slow++; if (++frames === 90) { if (slow > 40 && dpr > .75) { dpr = Math.max(.75, dpr * .8); S.resize(innerWidth, $('.stage').clientHeight, dpr); } frames = slow = 0; }
+  if (loaded.run) quality.frame(raw);
 }
 let billT = 0; const set = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
 function bill() { if (now - billT < .4) return; billT = now; const n = Math.round(wind.peak), sec = Math.round(rain.secs); set('#b-peak', NAMES[n]); set('#b-turns', String(Math.round(wind.turns))); set('#b-rain', sec ? `${sec} second${sec > 1 ? 's' : ''}` : 'none'); set('#b-claps', String(iron.claps)); set('#b-balls', String(balls)); set('#b-house', house.times ? 'Brought down' : 'Still standing'); set('#b-sound', heardAny ? 'Played out loud.' : 'Played in silence.'); if (iron.claps) set('#claps', ''); }
 
-/* ---- calm or full: from the system setting, or from the visitor, who can change it halfway through the show ---- */
+/* ---- calm or full: full unless the visitor says otherwise, which can happen halfway through the show ---- */
 const spot = () => { const y = scrollY, id = ids.findLast((k) => box[k].top <= y + 1) || 'sea', b = box[id], pinned = Math.max(0, b.h - vh), d = y - b.top; return { id, p: pinned ? Math.min(1, d / pinned) : 0, past: Math.max(0, d - pinned) }; };
 const said = () => $('#motion').setAttribute('aria-pressed', !still); said();
 onMotion((calm, flip) => {
@@ -128,8 +143,11 @@ $('#motion').addEventListener('click', () => chooseMotion(!still));
 $('#fullplease').addEventListener('click', () => { chooseMotion(false); $('#motion').focus({ preventScroll: true }); });
 
 /* ---- load: the sea first, each machine after ---- */
-const small = Math.min(innerWidth, innerHeight) < 600; if (S) S.half = +small; const dir = small ? '/art/m/' : '/art/', load = async (n) => { const b = await (await fetch(`${dir}${n}.webp`)).blob(); S.upload(n, await createImageBitmap(b, { premultiplyAlpha: 'premultiply' })); };
-if (S) (async () => { fit(); await Promise.all(seaSprites.map(load)); ready = true; root.classList.add('is-ready'); dirty = 3; for (const k of ['wind', 'rain', 'iron', 'run']) { await Promise.all(machineSprites[k].map(load)); loaded[k] = true; dirty = 3; } root.classList.add('is-loaded'); })().catch(() => { S.ok = false; root.classList.add('no-gl'); });
-new ResizeObserver(() => fit()).observe(document.body); addEventListener('resize', fit); document.fonts?.ready.then(fit);
+const times = (n, t) => t === 'm' ? .75 : !t ? 1 : n.startsWith('flat_') ? 2.8 : n === 'sky' ? 1.875 : 5 / 3;
+const load = async (n) => { const t = tier, r = await fetch(`/art/${t && `${t}/`}${n}.webp`); if (!r.ok) throw Error(n); S.upload(n, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply' }), times(n, t)); dirty = 3; };
+// swap in the large drawings one at a time; each small one stays up until its replacement is ready
+async function sharpen() { if (tier || !arrived || !big()) return; tier = 'l'; for (const n of new Set([...seaSprites, ...Object.values(machineSprites).flat()])) await load(n).catch(() => {}); }
+if (S) (async () => { fit(); await Promise.all(seaSprites.map(load)); ready = true; root.classList.add('is-ready'); dirty = 3; for (const k of ['wind', 'rain', 'iron', 'run']) { await Promise.all(machineSprites[k].map(load)); loaded[k] = true; dirty = 3; } root.classList.add('is-loaded'); arrived = true; sharpen(); if (want) make().catch(() => { making = null; }); })().catch(() => { S.ok = false; root.classList.add('no-gl'); });
+new ResizeObserver(() => fit()).observe(document.body); addEventListener('resize', () => { fit(); sharpen(); }); document.fonts?.ready.then(fit);
 gsap.ticker.add(frame);
-if (import.meta.env.DEV || location.hash === '#debug') window.__storm = { wind, S, lenis: pager, rain, iron, run, box, show, auto, house, strike };
+if (import.meta.env.DEV || location.hash === '#debug') window.__storm = { wind, S, lenis: pager, rain, iron, run, box, show, auto, house, strike, get loud() { return loud; }, get sound() { return sound; }, get tier() { return tier; } };

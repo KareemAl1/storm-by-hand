@@ -1,7 +1,7 @@
 // Final stills from the production build. node tools/stills.mjs [url]   Portfolio: hero and finale at 2880x1800. Hand-over: hero, gale, machines and finale at three sizes
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs';
 const url = process.argv[2] || 'http://127.0.0.1:4322/', errs = []; mkdirSync('shots/final', { recursive: true });
-const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--hide-scrollbars'] });
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'] });
 const open = async (w, h, d) => { const m = w < 850, p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: m, hasTouch: m })).newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (e) => e.type() === 'error' && errs.push(e.text())); await p.goto(url + '#debug'); await p.waitForSelector('.is-loaded', { timeout: 20000 }); await p.waitForTimeout(1500); return p; };
 const at = (p, id, q, wind = 0) => p.evaluate(([id, q, wind]) => { const s = window.__storm, x = s.box[id], y = q < 0 ? x.top + q * innerHeight : x.top + q * Math.max(0, x.h - innerHeight); s.lenis.scrollTo(y, { immediate: true, force: true }); scrollTo(0, y); s.wind.auto = wind; }, [id, q, wind]);
 const sharp = (p, w, h) => p.evaluate(([w, h]) => window.__storm.S.resize(w, h, 2), [w, h]);

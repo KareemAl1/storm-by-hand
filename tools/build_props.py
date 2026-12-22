@@ -6,14 +6,15 @@ from card import *
 U = 1.2; SS = 2.0; K = U * SS
 R = lambda n: np.random.default_rng(zlib.crc32(n.encode()))
 def grid(H, W): return np.arange(W)[None] / K, np.arange(H)[:, None] / K
-def out(name, rgba): return name, save(name, rgba, SS)
+def out(name, rgba): return name, save(name, rgba, 1.2 if BIG else SS)   # drawn at 2.4 px per unit; saved at 1.2, or at 2 for the large set
 def shade(b, H, W, rng, a=.12): return b * (1 + a * noise((H, W), 90 * K, rng))[..., None]
 def sky():
-    a = paint("p_cloth_241")[90:1190, 860:1980]; W, H = 2048, 1280; b = tile(a, H, W, 40, 30, 1.25)
+    a = paint("p_cloth_241")[90:1190, 860:1980]; z = 1.875 if BIG else 1; W, H = int(2048 * z), int(1280 * z); b = tile(a, H, W, int(40 * z), int(30 * z), 1.25 * z)
     g = b.mean(-1, keepdims=True); b = b * .35 + (g / g.mean()) ** 1.25 * np.array([222, 176, 62]) * .65
-    rng = R("sky"); b *= (1 + .07 * noise((H, W), 260, rng, 2.2) + .05 * noise((H, W), 90, rng, 3))[..., None]
+    rng = R("sky"); b *= (1 + .07 * noise((H, W), 260 * z, rng, 2.2) + .05 * noise((H, W), 90 * z, rng, 3))[..., None]
     b *= (1 - .10 * sm(.55, 1.05, np.hypot((np.arange(W)[None] / W - .45), (np.arange(H)[:, None] / H - .4) * .8)))[..., None]
-    Image.fromarray(b.clip(0, 255).astype(np.uint8)).save(SPR / "sky.webp", quality=74, method=5); return "sky", (W, H)
+    im = Image.fromarray(b.clip(0, 255).astype(np.uint8)); im = im.filter(ImageFilter.UnsharpMask(1.6, 90, 1)) if BIG else im
+    im.save(SPR / "sky.webp", quality=74, method=5); return "sky", (W, H)
 def letters():
     f = ImageFont.truetype(str(RAW / "bodoni.ttf"), int(300 * K)); ax = [a["name"] for a in f.get_variation_axes()]
     f.set_variation_by_axes([11 if b"ptical" in n else 900 for n in ax]); meta = {}

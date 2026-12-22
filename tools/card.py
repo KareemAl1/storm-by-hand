@@ -1,10 +1,12 @@
-"""Cut, tear and paint card. Every sprite on the stage is made here from flat paint sheets plus drawn shapes."""
-import numpy as np, pathlib
-from PIL import Image, ImageDraw
+"""Cut, tear and paint card. Every sprite on the stage is made here from flat paint sheets plus drawn shapes.
+ART=l draws the large set for big, dense screens: the same shapes and the same random numbers, more dots."""
+import numpy as np, pathlib, os
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 from scipy.interpolate import interp1d
-ROOT = pathlib.Path(__file__).resolve().parents[1]; RAW = ROOT / "art/raw"; SPR = ROOT / "art/sprites"; SPR.mkdir(parents=True, exist_ok=True)
+ROOT = pathlib.Path(__file__).resolve().parents[1]; RAW = ROOT / "art/raw"; BIG = os.environ.get("ART") == "l"; SPR = ROOT / ("art/sprites/l" if BIG else "art/sprites"); SPR.mkdir(parents=True, exist_ok=True)
 CHALK = np.array([240, 237, 226], np.float32)
+ZOOM = dict(z=1.0)                                             # how many times larger than the standard drawing the current sheet is
 def paint(n):
     f = RAW / f"{n}.png"
     if not f.exists(): f = sorted(RAW.glob(f"{n}_*.png"))[0]   # sheets are saved with their seed
@@ -48,9 +50,11 @@ def lay(rgb, alpha_total, path, width, rng, dry=.5, tint=(1, 1, 1), gain=1.0, wh
     X = (px[:, None] + nx[:, None] * u * taper[:, None]).astype(np.int32); Y = (py[:, None] + ny[:, None] * u * taper[:, None]).astype(np.int32)
     si = (t * (h - 1)).astype(int); sj = ((u + .5) * (w - 1)).astype(int); flip = rng.random() < .5
     if flip: sj = sj[::-1]
+    n0 = nu if ZOOM["z"] == 1 else int(width / ZOOM["z"] * 1.9) + 2   # as many random numbers as the standard drawing uses
     C = c[si][:, sj]; A = al[si][:, sj]
     if white: C = CHALK * np.clip(.62 + C.mean(-1, keepdims=True) / 230, .7, 1.02)
-    lum = C.mean(-1); br = nd.gaussian_filter1d(rng.standard_normal(nu).astype(np.float32), 1.4); br /= np.abs(br).max() + 1e-6
+    lum = C.mean(-1); br = nd.gaussian_filter1d(rng.standard_normal(n0).astype(np.float32), 1.4); br /= np.abs(br).max() + 1e-6
+    if n0 != nu: br = np.interp(np.linspace(0, n0 - 1, nu), np.arange(n0), br).astype(np.float32)
     A = A * sm(-.25, .25, br[None] + (1.15 - dry * 1.9 * t[:, None] ** 1.5) + (lum - lum.mean()) / 90)
     ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
     X, Y, C, A = X[ok], Y[ok], C[ok], A[ok] * gain
@@ -62,7 +66,7 @@ def lay(rgb, alpha_total, path, width, rng, dry=.5, tint=(1, 1, 1), gain=1.0, wh
 def spatter(rgb, pts, rng, col=CHALK, rmax=7.0):
     im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
     for x, y in pts:
-        r = min(rmax, .9 + rng.pareto(2.4) * 1.5); e = 1 + rng.random() * .5; v = tuple(int(q * (.92 + .08 * rng.random())) for q in col)
+        r = min(rmax, (.9 + rng.pareto(2.4) * 1.5) * ZOOM["z"]); e = 1 + rng.random() * .5; v = tuple(int(q * (.92 + .08 * rng.random())) for q in col)
         d.ellipse((x - r, y - r * e, x + r, y + r * e), fill=v)
     return np.asarray(im, np.float32)
 def finish(rgb, sdf, rng, edge=14.0, rough=5.0, fine=1.6, cut=False, light=(-.75, -.65), k=1.0, var=.9, emap=1.0):
@@ -91,4 +95,8 @@ def save(name, rgba, ss=1.0, q=84):
     rgb = rgba[..., :3][idx[0], idx[1]]; mix = np.where((a > 200)[..., None], rgba[..., :3], rgb)
     im = Image.fromarray(np.dstack([mix, a]).clip(0, 255).astype(np.uint8))
     if ss != 1: im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS)
-    im.save(SPR / f"{name}.webp", quality=q, alpha_quality=88, method=5, exact=True); im.save(RAW / f"_{name}.png"); return im.size
+    if BIG:                                                    # the paint sheets are at their limit here, so give the brush marks their bite back
+        al = im.getchannel('A'); im = im.convert('RGB').filter(ImageFilter.UnsharpMask(1.6, 90, 1)); im.putalpha(al)
+    im.save(SPR / f"{name}.webp", quality=q, alpha_quality=88, method=5, exact=True)
+    if not BIG: im.save(RAW / f"_{name}.png")
+    return im.size

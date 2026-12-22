@@ -2,7 +2,8 @@
 import sys, time, zlib
 from multiprocessing import Pool
 from card import *
-U = 1.2; SS = 1.35; K = U * SS; WU = 2560          # px per stage unit, supersample, width in units
+U, SS = (2.0, 1.2) if BIG else (1.2, 1.35); K = U * SS; WU = 2560          # px per stage unit, supersample, width in units
+Z = ZOOM["z"] = K / 1.62
 # crest control points: (x, y, kind) in units from the sprite's top left; p = peak, t = trough
 L = dict(
  far=dict(h=420, pts=[(0,120,'t'),(190,60,'p'),(330,130,'t'),(560,44,'p'),(700,140,'t'),(900,70,'p'),(1080,132,'t'),(1290,36,'p'),(1450,128,'t'),(1640,84,'p'),(1790,140,'t'),(2010,48,'p'),(2180,126,'t'),(2380,74,'p'),(2560,130,'t')], n=46, sw=(18,44), ln=(90,240), tint=(.42,.62,.62), edge=8, base=.62),
@@ -28,7 +29,7 @@ def make(name):
     shift = lambda a: lean * a * (a / (a + 60)) ** 1.2                      # crests lean over to the right and break
     X = x + shift(amp)
     sdf = poly_sdf(np.r_[np.c_[X, y] * K, [[W + 300, H + 400], [-300, H + 400]]], H, W)
-    base = tile(paint("p_black"), H, W, k=1.6) * np.array([.5, .74, .72]) * (.8 + .5 * o['base'])
+    base = tile(paint("p_black"), H, W, k=1.6 * Z) * np.array([.5, .74, .72]) * (.8 + .5 * o['base'])
     pk = [i for i, p in enumerate(ext) if p[2] == 'p' and i + 1 < len(ext)]
     def face(i, d, s0, s1, sag=0):
         """curve parallel to the breaking face of peak i, d units back into the wave"""

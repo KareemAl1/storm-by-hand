@@ -61,3 +61,31 @@
 - Still open: a swipe that starts on a settled crank, drum or box end turns it instead of scrolling (intended). Safari, Firefox, real phones and
   screen readers not tested. Nobody has listened to the sound.
 - Next: owner looks at both versions and listens with sound on.
+
+## 2026-12-22, sharper picture, always full motion, sound on
+- Asked by the owner: it looks a bit blurry; it should always be full motion with the sound on.
+- Why it was blurry: the drawings held 1.2 dots per stage unit and the owner's 4K screen shows about 1.95, so everything was stretched. The canvas
+  also had a low dot limit, and gave up dots after a short hiccup without taking them back.
+- Drawings in three sizes with the same shapes (`tools/card.py`, `tools/publish_art.py`): phones 1.2 MB, ordinary screens 2.3 MB, large screens
+  7.3 MB (more than 1300 real dots tall, a mouse, 8 GB of memory). Paper grain is now drawn at the canvas's own resolution, so card looks like card
+  at every size. `src/quality.js` lowers the resolution only after lasting slowness, only if it helps, and raises it again.
+- Motion: every visit opens in full. The computer's reduced-motion setting is ignored, on the owner's decision. The switch "Full motion" stays, for
+  people who get motion sick, and counts for that visit only.
+- Sound: on from the start. Browsers keep a page silent until the first click, tap or key (scrolling does not count), so the switch says "Sound from
+  your first click" until then. It swells in, waits until the page is in front, and can be switched off for that visit.
+- Failed on the way: a comment inside a one-line shader hid every piece for a short time; the first sound test proved nothing, because Playwright's
+  own calls unlock sound (now tested over the Chrome protocol without a gesture); a narrow window on a big screen got the phone drawings.
+- One page crash in `touchScroll`, once, with three test groups running together. Not repeated in 17 runs after it, and the cause is not proven.
+  Its message named the audio device, so that was tested by killing Chrome's audio process: the page survives, but the sound stayed dead while the
+  switch said on. Fixed: it comes back by itself once, after that with the next click.
+- A second cause of blur, found last: when the screen's scaling changes under an open page (a window dragged to a 4K monitor, or a page that loads
+  out of sight), no resize event says so, and the page kept few dots and the smaller drawings. It now notices, and swaps in the large ones one by one.
+- New checks in `tools/play.mjs`: soundOn, sharp, quality. The `sound` job sets the output to full first, since it now starts silent. Loudest mix peaks at 0.75.
+- All test jobs pass on the final build, also `touchScroll`. Speed: about 241 frames a second at 1440x900 on the final build, the same at phone size
+  and 4K just before the last fixes, slowest 5% of frames 4.3 ms.
+  Lighthouse 13.9.1: mobile performance 98 and 99, desktop 100; accessibility, best practices and SEO 100.
+- Contrast, one build earlier: at most 10% of the area behind any text is too close, for a moment, from passing peas.
+- Films, stills and the portfolio loop made again.
+- Not tested: Safari, Firefox, real phones, slower graphics cards, screen readers. The large drawings take roughly half a gigabyte of graphics
+  memory (an estimate). Nobody has listened to the sound yet.
+- Next: owner looks at it on the 4K screen and listens.

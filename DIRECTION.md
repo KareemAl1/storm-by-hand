@@ -40,15 +40,22 @@ covers the whole stage, so no torn seam runs behind the words.
   ease, cubic-bezier(.16, 1, .3, 1).
 - Weather steps in as force climbs: 4 to 8 clouds run in on strings, 6 torn spray, 9 rain strips, 10 paper lightning, and past 10
   the title blows away letter by letter.
-- Sound is off until asked for, synthesised in the browser, no audio files.
+- Sound is on from the start, synthesised in the browser, no audio files. Browsers stay silent until the first click, tap or key, so the switch
+  says "Sound from your first click" until then, and the first sound swells up instead of jumping in.
 
 ## Phone
 - Same stage, cropped to the ship. The crank sits under the right thumb, 128px, with touch-action none so it never fights scroll.
-- Fewer scraps and pixel ratio capped at 1.5.
+- Fewer scraps, drawings at three quarters of the standard size, pixel ratio capped at 2.
 
-## Calm version (reduced motion)
-- One state decides for script and styles: `data-motion="calm"` or `"full"` on the root element, owned by `src/motion.js`. It follows the
-  system setting until the visitor chooses, then the choice wins and is remembered. An inline script sets it before the first paint.
+## Sharpness
+- The drawings come in three sizes with identical shapes: phones, ordinary screens, and big or dense screens (2 dots per stage unit).
+- The tooth of the card is drawn by the renderer at the screen's own resolution, stuck to each piece, so paper looks like paper at any size.
+- The canvas gives up dots only when that makes a slow machine faster, and takes them back afterwards (`src/quality.js`).
+
+## Calm version (behind the switch)
+- One state decides for script and styles: `data-motion="calm"` or `"full"` on the root element, owned by `src/motion.js`. The
+  show always opens in full, by the owner's decision. The switch turns it calm for the rest of the visit. An inline script applies that before the
+  first paint.
 - Scrolling is the browser's own. The smooth scroller only exists in the full version.
 - Short scenes, no auto-play. The sea holds a still pose. The crank still works, but the sea swaps poses instead of moving. Lightning
   never flashes; the bolt is shown in place for a moment, then taken away.

@@ -16,11 +16,10 @@ waves, clouds, rain, lightning, the lean of every headline, and the sound.
 - Stage: a small WebGL2 sprite renderer written for the page. It bends paper, casts soft shadows and draws one canvas.
 - Motion: GSAP for the clock, headline splitting and the self-playing storm. Lenis for scroll. The rain grains, iron sheet and balls are
   small physics loops.
-- Sound: synthesised in the browser from noise and oscillators. Off until asked for.
+- Sound: synthesised in the browser from noise and oscillators. On from the start, heard from the first click.
 - History: each claim is sourced in the footer. The count of 86 thunderballs is second hand and the page says so.
 
-**Two versions.** With reduced motion set on the computer, the page opens calm: still sea, plain scrolling, no flashes. A switch in the corner
-and a line in the opening scene turn the full version on, and the page remembers it.
+**Two versions.** The page opens with full motion and sound. A switch in the corner gives a calm version: still sea, plain scrolling, no flashes.
 
 **How to try it.** Drag the handle round fast until the title blows off. Shake the iron sheet. In the finale, hold W and R and
 tap T until something gives.
