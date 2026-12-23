@@ -7,7 +7,7 @@ const LW = 2560;
 const LAYERS = {
   far: { h: 420, x: -300, top: [640, 545], ax: 26, ay: 14, ph: 0, sp: 1.25, rr: .006, sh: [8, -6, 3, .34] },
   mid: { h: 520, x: -520, top: [670, 560], ax: 40, ay: 24, ph: 2.1, sp: 1.1, rr: .012, sh: [12, -9, 3.2, .4] },
-  crest: { h: 800, x: -350, top: [560, 300], ax: 46, ay: 40, ph: 4.4, sp: .8, rr: .026, sh: [20, -14, 3.6, .5] },
+  crest: { h: 800, x: -350, top: [560, 300], ax: 74, ay: 44, ph: 4.4, sp: .8, rr: .026, sh: [20, -14, 3.6, .5] },
   second: { h: 640, x: -420, top: [690, 500], ax: 60, ay: 44, ph: 1.2, sp: .95, rr: .024, sh: [20, -16, 3.6, .52] },
   front: { h: 620, x: -640, top: [728, 590], ax: 70, ay: 40, ph: 3.3, sp: 1.05, rr: .02, sh: [20, -16, 3.6, .52] },
   fore: { h: 560, x: -260, top: [664, 640], ax: 30, ay: 14, ph: 5.2, sp: .7, rr: .006, sh: [18, -18, 4, .6] },
@@ -46,7 +46,8 @@ export function drawSea(S, wind, t, dt, o = {}) {
   if (cacheW !== W) { cacheW = W; glyphs = layout(W); }
   if (!still) phase += dt * (.42 + 2.5 * sea);
   const amt = still ? 0 : step(9, 12, f) * 4 + shake.v * 5, jx = Math.sin(t * 31) * amt, jy = Math.cos(t * 27) * amt;
-  const dim = lerp(1, o.dusk ? .87 : .78, step(.3, 1, sea)), sky = o.dusk ? [dim * 1.03, dim * .79, dim * .8, 1] : [dim, dim * lerp(1, .97, sea), dim * lerp(1, 1.1, sea), 1];
+  // the light goes in two steps: a dull sky while there are still words on it, and real gloom once the title has blown away
+  const gloom = still ? 0 : step(.84, 1, sea), dim = lerp(1, o.dusk ? .87 : .78, step(.3, 1, sea)) - gloom * .24, slant = lerp(.07, .46, step(.45, 1, sea)), sky = o.dusk ? [dim * 1.03, dim * .79, dim * .8, 1] : [dim, dim * lerp(1, .97, sea), dim * lerp(1, 1.1, sea), 1];
   // backcloth
   const sw = Math.max(W * 1.08, 1720), sh = sw * .625; const cloth = { x: W / 2 + jx * .3, y: 500 + jy * .3, w: sw, h: Math.max(sh, 1080), tint: sky };
   if (o.dusk && house.v > 0) { drawBackstage(S, wind, rain, t, dt, o); drawCloth(S, cloth); } else S.draw('sky', { ...cloth, ax: .5, ay: .5 });
@@ -83,7 +84,7 @@ export function drawSea(S, wind, t, dt, o = {}) {
   { // ship rides the big crest, a beat behind it
     const l = LAYERS.crest, a = phase * l.sp + l.ph - .28, amp = .16 + sea * .95, k = narrow ? .44 : .62, peak = 700, top = narrow ? restAt('crest', W) : l.top;
     const x = (narrow ? l.x - 205 : l.x + slim(W)) + Math.sin(a) * l.ax * amp + peak - 235 * k + jx, y = lerp(top[0], top[1], sea) - Math.cos(a) * l.ay * amp * (narrow ? .7 : 1) + 58 - 118 * k + jy;
-    const r = lerp(-.02, .17, sea) + Math.sin(a + 1.1) * (.03 + .15 * sea), c = Math.cos(r), s = Math.sin(r), px = x + 235 * k, py = y + 110 * k, at = (u, v) => [px + ((u - 235) * c - (v - 110) * s) * k, py + ((u - 235) * s + (v - 110) * c) * k];
+    const r = lerp(-.02, .2, sea) + Math.sin(a + 1.1) * (.03 + .15 * sea + .1 * gloom), c = Math.cos(r), s = Math.sin(r), px = x + 235 * k, py = y + 110 * k, at = (u, v) => [px + ((u - 235) * c - (v - 110) * s) * k, py + ((u - 235) * s + (v - 110) * c) * k];
     const part = (n, u, v, w, h, e = {}) => { const [X, Y] = at(u, v); S.draw(n, { x: X, y: Y, w: w * k, h: h * k, r, sh: [30, 14, 3.4, .36], ...e }); };
     const puff = 4 + blow * 13, fl = t * (2 + 7 * blow);
     part('mast', 205, -330, 24, 410); part('sail_fore', 180, -230, 186, 262, { sx: -1, flex: [puff * .5, fl, 2.4, 1] });
@@ -99,10 +100,10 @@ export function drawSea(S, wind, t, dt, o = {}) {
       S.draw('scraps', { x: b.x, y: b.y, w: 64 * b.k, h: 64 * b.k * (.35 + .65 * Math.abs(Math.cos(b.r * 1.7))), ax: .5, ay: .5, r: b.r, uv: [(b.i % 4) / 4, (b.i >> 2) / 2, .25, .5], tint: [1, 1, 1, hush(b.x, b.y)], sh: [10, 14, 2, .25 * hush(b.x, b.y)] }); }
   }
   // rain is paper strip
-  const wet = step(8.4, 11, f); if (wet > .01) { const n = Math.round((narrow ? 16 : 44) * wet); for (let i = 0; i < n; i++) { const q = (i * .618034) % 1, z = ((still ? .4 : t) * (1.5 + q * .7) + i * .377) % 1; const rx = lerp(-260, W + 40, q) + z * 330, ry = lerp(-420, 1040, z), ha = Math.min(hush(rx + 20, ry + 60), hush(rx + 50, ry + 200)); S.draw('strip', { x: rx, y: ry, w: 7 + (i % 3) * 3, h: 210 + (i % 4) * 40, r: -.24, tint: [.98, .98, .98, .92 * ha], sh: [8, 4, 1, .18 * ha] }); } }
+  const wet = step(8.4, 11, f); if (wet > .01) { const n = Math.round((narrow ? 18 : 58) * wet), run = Math.tan(slant) * 1460; for (let i = 0; i < n; i++) { const q = (i * .618034) % 1, z = ((still ? .4 : t) * (1.5 + q * .7) + i * .377) % 1; const rx = lerp(40 - run, W + 40, q) + z * run, ry = lerp(-420, 1040, z), ha = Math.min(hush(rx + 20, ry + 60), hush(rx + 50, ry + 200)); S.draw('strip', { x: rx, y: ry, w: 7 + (i % 3) * 3, h: 210 + (i % 4) * 40, r: -slant, tint: [.98, .98, .98, .92 * ha], sh: [8, 4, 1, .18 * ha] }); } }
   wave('front'); wave('fore');
   // lightning timing: soft, never more than one flash in 1.6 s
   if (!still && !o.dusk && f > 10.2 && (nextBolt -= dt) < 0) { bolt = .9; boltX = narrow ? W * (.2 + Math.random() * .4) : W * (.03 + Math.random() * .3); S.flash = .85; nextBolt = 1.8 + Math.random() * 2.2; o.onBolt?.(); }
-  bolt = Math.max(0, bolt - dt); S.flash = Math.max(0, S.flash - dt / .34);
+  bolt = Math.max(0, bolt - dt); wind.slant = slant; S.flash = Math.max(0, S.flash - dt / .34);
 }
 export const seaSprites = ['sky', 'letters', 'cloud0', 'cloud1', 'cloud2', 'far', 'mid', 'crest', 'second', 'front', 'fore', 'hull', 'mast', 'sail_main', 'sail_fore', 'sail_top', 'scraps', 'strip', 'bolt'];

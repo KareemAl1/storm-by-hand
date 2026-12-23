@@ -4,7 +4,7 @@ import Lenis from 'lenis';
 import { createStage } from './gl.js';
 import { drawSea, letBolt, hideBolt, settleSea, seaSprites } from './sea.js';
 import { house, shakeHouse, stepHouse } from './house.js';
-import { drawWind, windHit, drawRain, stepRain, rainHit, rain, drawFall, drawIron, stepIron, ironHit, iron, clap, drawRun, stepRun, roll, run, machineSprites } from './machines.js';
+import { drawWind, windHit, drawRain, stepRain, rainHit, rain, drawFall, drawIron, stepIron, ironHit, iron, clap, drawRun, stepRun, clearOf, roll, run, machineSprites } from './machines.js';
 import { chooseMotion, isCalm, onMotion } from './motion.js';
 import { createQuality } from './quality.js';
 import { clamp, step, quiet, corner, shake, isNarrow } from './scenery.js';
@@ -30,14 +30,14 @@ const copyBox = {}, hub = {}; let words = [];
 const small = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight, screen.width, screen.height) < 600, big = () => !small && S?.most >= 8192 && Math.max(innerHeight, screen.height) * (devicePixelRatio || 1) > 1300 && matchMedia('(pointer: fine)').matches && (navigator.deviceMemory ?? 8) >= 8 && !navigator.connection?.saveData;
 // the screen can change under an open page: dragged to a sharper monitor, or loaded out of sight and shown later
 let tier = small ? 'm' : big() ? 'l' : '', arrived = false, ratio = devicePixelRatio;
-const dots = (h) => Math.min(devicePixelRatio || 1, small ? 2 : Math.max(1, 2200 / h)) * quality.level, size = () => { const h = $('.stage').clientHeight; S?.resize(innerWidth, h, dots(h)); dirty = 3; }, quality = createQuality(size);
+const dots = (h) => Math.min(devicePixelRatio || 1, small ? 2 : Math.max(1, 2200 / h)) * quality.level, size = () => { const h = $('.stage').clientHeight; S?.resize(innerWidth, h, dots(h), true); dirty = 3; }, quality = createQuality(size, S?.soft);
 function fit() {
-  const h = $('.stage').clientHeight, y = scrollY; vh = innerHeight; u = 1000 / h; W = innerWidth * u; S?.resize(innerWidth, h, dots(h));
+  const h = $('.stage').clientHeight, y = scrollY; vh = innerHeight; u = 1000 / h; W = innerWidth * u; { const d = dots(h) / quality.level; quality.size?.(innerWidth * h * d * d); } S?.resize(innerWidth, h, dots(h));
   for (const id of ids) { const el = $(`#${id}`), r = el.getBoundingClientRect(), c = el.querySelector('.hero__lede, .copy'), v = el.querySelector('.view'); box[id] = { top: r.top + y, h: r.height }; if (c && v) { const b = c.getBoundingClientRect(), t = v.getBoundingClientRect(); copyBox[id] = { x: b.left * u, y: (b.top - t.top) * u, w: b.width * u, h: b.height * u }; } }
   // words that can pass under the two switches. A pinned view is measured from its own top, the rest from the top of the page
   words = [...document.querySelectorAll('main :is(h2, p, fieldset, dl, button.act)')].map((e) => { const r = e.getBoundingClientRect(), v = S?.ok && e.closest('.view'), vr = v && v.getBoundingClientRect(); return { id: e.closest('section').id, l: r.left, r: r.right, t: r.top - (v ? vr.top : -y), b: r.bottom - (v ? vr.top : -y), pin: v ? vr.height : 0 }; }).filter((t) => t.r > t.l);
   { const r = $('.switches').getBoundingClientRect(); Object.assign(hub, { l: r.left, r: r.right, t: r.top - 4, b: r.bottom + 4 }); Object.assign(corner, { x: r.left * u, y: r.top * u, w: r.width * u, h: r.height * u }); }
-  place($('#drum'), windHit(W)); place($('#box'), rainHit(W)); place($('#sheet'), ironHit(W)); dirty = 3;
+  place($('#drum'), windHit(W)); place($('#box'), rainHit(W)); place($('#sheet'), ironHit(W)); clearOf(copyBox.run); dirty = 3;
 }
 
 /* ---- the machines, as controls ---- */
@@ -90,7 +90,7 @@ function lean(t, dt) { for (const T of titles) { const b = box[T.id]; if (!b) co
 const at = (id) => { const b = box[id], y = scrollY; return { enter: clamp((y + vh - b.top) / vh), p: clamp((y - b.top) / Math.max(1, b.h - vh)) }; };
 const slide = (e) => still ? (e > .5 ? 1 : 0) : 1 - Math.pow(1 - clamp(e / .94), 1.7);
 const fades = {}, views = {}; for (const id of ['sea', 'wind', 'rain', 'thunder', 'run', 'play']) views[id] = $(`#${id} .view`); views.dennis = $('#dennis'); const lede = $('.hero__lede'); let ledeV = '1';
-const settled = { sea: null, wind: null, rain: null, play: null }; let ready = false, loaded = {}, dirty = 3, now = 0, last = 0, prevY = scrollY, balls = 0, wasDone = 0, prevAngle = 0, slatsShown = '', pose = -1, dark = null, foot = null, crossed = false, fell = false, leanBox = ''; const boxEl = $('#box');
+const settled = { sea: null, wind: null, rain: null, play: null }; let wild = false, ready = false, loaded = {}, dirty = 3, now = 0, last = 0, prevY = scrollY, balls = 0, wasDone = 0, prevAngle = 0, slatsShown = '', pose = -1, dark = null, foot = null, crossed = false, fell = false, leanBox = ''; const boxEl = $('#box');
 wind.turns = 0; wind.key = 0;
 function frame(time) {
   const raw = time - last, dt = Math.min(.05, raw || .016); last = now = time; lenis?.raf(time * 1000);
@@ -113,21 +113,23 @@ function frame(time) {
   if (E.play.enter >= 1) bill();
   if (!ready || !S.ok || document.hidden) return;
   if (still) { const f = Math.round(wind.force); if (f !== pose) { pose = f; dirty = 3; } if (house.down !== (house.v === 1) || rain.grab !== null || rain.key != null || Math.abs(iron.v) > 5 || rain.level > .02 || wind.drag || wind.hold) dirty = 3; if (dirty-- <= 0) { dirty = 0; return; } }
+  // if the machine cannot keep up, draw fewer dots before dropping frames. Decided before the painting starts, because a change wipes the canvas
+  if (loaded.run) quality.frame(raw, dY !== 0 || wind.force > 4.5 || !!show.tl || iron.grab !== null || Math.abs(iron.v) > 120 || rain.grab !== null || house.v > 0);
   const o = { still, t: time };
-  { const next = { sea: E.wind.enter, wind: E.rain.enter, rain: E.iron.enter, thunder: E.run.enter, run: 0, dennis: E.play.enter, play: at('bill').enter * 2 }, me = { sea: 1, wind: E.wind.enter, rain: E.rain.enter, thunder: E.iron.enter, run: E.run.enter, dennis: 1, play: E.play.enter }; for (const id in settled) { const s = me[id] > .97 && next[id] < .03; if (s !== settled[id]) { settled[id] = s; document.getElementById(id).classList.toggle('is-set', s); } } const thin = isNarrow(W); for (const id in next) { const over = thin && (id === 'rain' || id === 'run' || id === 'play');   // on phones these words travel up past the machine, so they wait until they are clear of it
-      const v = me[id] ? (Math.min(1 - step(.06, .44, next[id]), me[id] >= 1 ? 1 : over ? step(.82, .98, me[id]) : step(.42, .72, me[id]))).toFixed(2) : '0'; if (fades[id] !== v) { fades[id] = v; views[id].style.opacity = v; } } }
+  { const next = { sea: E.wind.enter, wind: E.rain.enter, rain: E.iron.enter, thunder: E.run.enter, run: 0, dennis: E.play.enter, play: at('bill').enter * 2 }, me = { sea: 1, wind: E.wind.enter, rain: E.rain.enter, thunder: E.iron.enter, run: E.run.enter, dennis: 1, play: E.play.enter }; for (const id in settled) { const s = me[id] > .97 && next[id] < .03; if (s !== settled[id]) { settled[id] = s; document.getElementById(id).classList.toggle('is-set', s); } } const thin = isNarrow(W); for (const id in next) { const over = id === 'run' || id === 'play' || (thin && id === 'rain');   // words are never see-through for long: they come when their flat is behind them and go before the next one arrives. These ones travel up past their machine, so they wait until they are clear of it
+      const v = me[id] ? (Math.min(1 - step(.03, .13, next[id]), me[id] >= 1 ? 1 : over ? step(.84, .92, me[id]) : step(.62, .7, me[id]))).toFixed(2) : '0'; if (fades[id] !== v) { fades[id] = v; views[id].style.opacity = v; } } }
+  // at full storm the title is gone and the sky is nearly dark, so the lines under it go too and the switches turn pale
+  { const w = !still && (dusk || shut.wind < .55) && wind.sea > (wild ? .8 : .86); if (w !== wild) { wild = w; root.classList.toggle('is-wild', w); } }
   // on a phone held sideways the big waves reach the intro, so it steps aside for them
   if (E.wind.enter < 1) { const v = vh < 481 && innerWidth > 820 ? (1 - step(.36, .62, wind.sea)).toFixed(2) : '1'; if (v !== ledeV) lede.style.opacity = ledeV = v; }
   const view = dusk && open > .5 ? 'play' : shut.run > .5 ? 'run' : shut.iron > .5 ? 'thunder' : shut.rain > .5 ? 'rain' : shut.wind > .5 ? 'wind' : 'sea', q = copyBox[view]; if (q) Object.assign(quiet, q); quiet.on = q && (!isNarrow(W) || view !== 'sea') ? 1 : 0;
   S.begin(.85, .68, .235); const dtS = still ? 0 : dt;
-  if (shut.wind < 1 || dusk) { drawSea(S, wind, still ? 0 : time, dtS, { still, dusk }); if (dusk && rain.level > .02) drawFall(S, time, dtS, rain.level, rain.fill, isNarrow(W) ? 470 : 640, o); }
+  if (shut.wind < 1 || dusk) { drawSea(S, wind, still ? 0 : time, dtS, { still, dusk }); if (dusk && rain.level > .02) drawFall(S, time, dtS, rain.level, rain.fill, isNarrow(W) ? 470 : 640, { ...o, slant: wind.slant }); }
   if (shut.wind > 0 && shut.rain < 1 && loaded.wind) drawWind(S, wind, time, shut.wind, o);
   if (live.rain && loaded.rain) drawRain(S, time, dtS, shut.rain, o);
   if (shut.iron > 0 && shut.run < 1 && loaded.iron) drawIron(S, time, shut.iron, o);
   if (live.run && loaded.run) drawRun(S, time, shut.run * (1 - open), Math.max(0, y - (box.run.top + box.run.h - vh)) * u, o);
-  S.flash = Math.max(0, S.flash - (dusk || shut.wind < 1 ? 0 : dt / .34));
-  // if the machine cannot keep up, draw fewer pixels before dropping frames
-  if (loaded.run) quality.frame(raw);
+  S.end(); S.flash = Math.max(0, S.flash - (dusk || shut.wind < 1 ? 0 : dt / .34));
 }
 let billT = 0; const set = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
 function bill() { if (now - billT < .4) return; billT = now; const n = Math.round(wind.peak), sec = Math.round(rain.secs); set('#b-peak', NAMES[n]); set('#b-turns', String(Math.round(wind.turns))); set('#b-rain', sec ? `${sec} second${sec > 1 ? 's' : ''}` : 'none'); set('#b-claps', String(iron.claps)); set('#b-balls', String(balls)); set('#b-house', house.times ? 'Brought down' : 'Still standing'); set('#b-sound', heardAny ? 'Played out loud.' : 'Played in silence.'); if (iron.claps) set('#claps', ''); }
@@ -150,4 +152,4 @@ async function sharpen() { if (tier || !arrived || !big()) return; tier = 'l'; f
 if (S) (async () => { fit(); await Promise.all(seaSprites.map(load)); ready = true; root.classList.add('is-ready'); dirty = 3; for (const k of ['wind', 'rain', 'iron', 'run']) { await Promise.all(machineSprites[k].map(load)); loaded[k] = true; dirty = 3; } root.classList.add('is-loaded'); arrived = true; sharpen(); if (want) make().catch(() => { making = null; }); })().catch(() => { S.ok = false; root.classList.add('no-gl'); });
 new ResizeObserver(() => fit()).observe(document.body); addEventListener('resize', () => { fit(); sharpen(); }); document.fonts?.ready.then(fit);
 gsap.ticker.add(frame);
-if (import.meta.env.DEV || location.hash === '#debug') window.__storm = { wind, S, lenis: pager, rain, iron, run, box, show, auto, house, strike, get loud() { return loud; }, get sound() { return sound; }, get tier() { return tier; } };
+if (import.meta.env.DEV || location.hash === '#debug') window.__storm = { wind, S, lenis: pager, rain, iron, run, box, show, auto, house, strike, get loud() { return loud; }, get sound() { return sound; }, get tier() { return tier; }, quality };

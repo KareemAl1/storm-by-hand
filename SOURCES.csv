@@ -1,5 +1,5 @@
 asset,where,made with,licence,ships with the site,notes
-Paint sheets (black card cloth iron sea dark sea vermilion wood),art/raw/p_*.png,Z-Image-Turbo in local ComfyUI,Apache-2.0 model; output is our own,no (only pieces cut from them),flat paint texture only; seed is the number in the file name
+Paint sheets (black card cloth iron sea dark sea vermilion wood),art/raw/p_*.png,Z-Image-Turbo on one PC,Apache-2.0 model; output is our own,no (only pieces cut from them),flat paint texture only; seed is the number in the file name
 "Waves, clouds, ship, bolt, scraps, letters",public/art/*.webp,tools/build_sea.py and tools/build_props.py (our code),own work,yes,"drawn, torn, painted and shaded in Python from the paint sheets; letter outlines come from Bodoni Moda"
 "Flats, drum, frame, canvas, ribbon, rain box, sheet, thunder run, playbill",public/art/*.webp,tools/build_machines.py (our code),own work,yes,same method
 Posters,public/art/poster*.webp,tools/poster.mjs (a still of the site itself),own work,yes,first paint and fallback
@@ -10,8 +10,3 @@ Lenis 1.3.32,npm lenis,,MIT,yes,smooth scroll
 Vite 8.4.5,npm vite,,MIT,no,build tool
 playwright-core 1.66.1,npm playwright-core,,Apache-2.0,no,screenshots and recordings
 "Pillow 13.0.0, NumPy 2.5.5, SciPy 1.18.1, fontTools 4.69.1, Brotli",tools/.venv,,"MIT-CMU, BSD-3-Clause, BSD, MIT, MIT",no,asset scripts
-Early wave and ship tests,art/raw/wave_*.png and ship_*.png,Z-Image-Turbo in local ComfyUI,Apache-2.0 model,no,rejected; not used
-Concept A key frame,concepts/raw/card_63.png,Z-Image-Turbo in local ComfyUI,Apache-2.0 model,no,seed 63; prompt in concepts/src/jobs_a3.json
-Concept B knot,concepts/raw/rope.png,Blender 5.2 script,own work,no,concepts/src/rope.py
-Concept C shadow wall,concepts/raw/shadow.png,Blender 5.2 script,own work,no,concepts/src/shadow.py
-"Anybody, Gasoek One, Schibsted Grotesk",concepts/node_modules,,SIL Open Font License 1.1,no,concepts B and C only

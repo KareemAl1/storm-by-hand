@@ -1,8 +1,11 @@
 // Everything you hear is made here from noise and a few oscillators. No recordings. Silent until main.js opens the gain.
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// VOLUME is how loud the whole visit is. It comes in by itself, so it has to sit under a conversation: around -30 LUFS over a visit, thunder included.
+// Measure it with tools/listen.mjs after any change here.
+const VOLUME = .13;
 export function createSound(ctx) {
   const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = .004; comp.release.value = .22; const soft = ctx.createWaveShaper(); soft.curve = Float32Array.from({ length: 1025 }, (_, i) => .86 * Math.tanh((i / 512 - 1) * 1.7)); soft.connect(ctx.destination); comp.connect(G(.56, soft));
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = .004; comp.release.value = .22; const soft = ctx.createWaveShaper(); soft.curve = Float32Array.from({ length: 1025 }, (_, i) => .86 * Math.tanh((i / 512 - 1) * 1.7)); soft.connect(ctx.destination); comp.connect(G(VOLUME, soft));
   // a soft ceiling just above, so the loudest clap cannot clip
   const out = G(0, comp);
   const len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let b0 = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = .97 * b0 + .03 * w; d[i] = w * .5 + b0 * 3.2; }
@@ -23,7 +26,7 @@ export function createSound(ctx) {
     ctx, out,
     frame({ force, speed, sea, rain, fill, iron }) {
       const b = force / 12, hz = 16 * speed / (Math.PI * 2);
-      set(wGain.gain, Math.pow(b, 1.55) * .85); set(wLo.frequency, 170 + 620 * Math.pow(b, 1.3)); set(wHi.frequency, 420 + 1500 * Math.pow(b, 1.5)); set(lfo.frequency, clamp(hz, .5, 90)); set(depth.gain, .42 * (1 - .55 * b)); set(sGain.gain, .05 + sea * .3, .4); set(sw.gain, .02 + sea * .1, .4);
+      set(wGain.gain, Math.pow(b, 1.45) * .52); set(wLo.frequency, 170 + 620 * Math.pow(b, 1.3)); set(wHi.frequency, 420 + 1500 * Math.pow(b, 1.5)); set(lfo.frequency, clamp(hz, .5, 90)); set(depth.gain, .42 * (1 - .55 * b)); set(sGain.gain, .1 + sea * .26, .4); set(sw.gain, .02 + sea * .1, .4);
       set(rGain.gain, rain * (fill === 'peas' ? .34 : fill === 'shot' ? .26 : .2), .06); set(rBand.frequency, fill === 'peas' ? 1500 : fill === 'shot' ? 5200 : 820, .05); set(tIn.gain, iron * iron * .5, .03);
     },
     knock(fill, v) { const t = ctx.currentTime; if (t - tick < .014) return; tick = t; const p = Math.random() * 1.2 - .6, j = .8 + Math.random() * .4; if (fill === 'peas') puff(t, 1500 * j, 5, .035, .16 + .5 * v, p); else if (fill === 'shot') puff(t, 5600 * j, 7, .018, .1 + .4 * v, p); else { puff(t, 780 * j, 6, .06, .3 + .7 * v, p); blip(t, 'sine', 420 * j, 210, .05, .06 + .16 * v, p); } },

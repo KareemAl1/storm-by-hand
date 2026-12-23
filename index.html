@@ -34,7 +34,7 @@
         <div class="crank" id="crank" role="slider" tabindex="0" aria-label="Wind crank" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" aria-valuetext="Force 0, calm" aria-describedby="crank-help">
           <img src="/art/crank_wheel.webp" alt="" width="384" height="384" data-wheel draggable="false"><span class="crank__arm" data-turn><img src="/art/crank_arm.webp" alt="" width="252" height="91" draggable="false"></span>
         </div>
-        <div class="dial__text"><p class="dial__force" id="force">Calm</p><p class="dial__help" id="crank-help">Drag the handle round, or press and hold.</p></div>
+        <div class="dial__text"><p class="dial__force" id="force">Calm</p><p class="dial__help" id="crank-help"><span class="mo">Scroll, drag</span><span class="rm">Drag</span> the handle round, or press and hold.</p></div>
       </div>
     </div>
   </section>
@@ -55,7 +55,7 @@
     <div class="view">
       <div class="copy">
         <h2 id="rain-title">Dried peas in a box</h2>
-        <p>Tip a long box with ledges inside and whatever you put in it comes out as rain. Drag either end of the box<span class="mo">, or keep scrolling and it tips itself</span>.</p>
+        <p>Tip a long box with ledges inside and whatever rattles down it sounds like rain. Drag either end of the box<span class="mo">, or keep scrolling and it tips itself</span>.</p>
         <fieldset class="fill"><legend>What is in the box</legend>
           <label><input type="radio" name="fill" value="peas" checked><span>Peas</span></label>
           <label><input type="radio" name="fill" value="shot"><span>Shot</span></label>
@@ -81,7 +81,7 @@
   <section class="scene scene--run" id="run" aria-labelledby="run-title">
     <div class="view">
       <div class="copy">
-        <h2 id="run-title">Eighty-six thunderballs</h2>
+        <h2 id="run-title">Eighty-six<br> thunderballs</h2>
         <p>In 1638 Nicola Sabbattini told stagehands to roll balls of some thirty pounds down a stepped wooden channel. A Covent Garden inventory of 1744 is reported to list eighty-six of them.</p>
         <button class="act" id="roll" type="button">Roll them again</button>
       </div>
@@ -90,6 +90,7 @@
 
   <section class="dennis" id="dennis" aria-labelledby="dennis-quote">
     <blockquote id="dennis-quote"><p>“S’death! that is my Thunder.”</p></blockquote>
+    <p class="dennis__who">John Dennis, at another man’s play</p>
     <p class="dennis__text">Alexander Pope tells the story in his notes to The Dunciad. Theatres used to make thunder by rolling metal balls in a mustard bowl, he says, until someone thought of wooden troughs with stops in them. He was not sure that John Dennis invented those. He was sure that Dennis went to another man’s tragedy, heard the noise and shouted. People started saying the thunder was stolen much later.</p>
   </section>
 
@@ -105,7 +106,7 @@
           <img src="/art/crank_wheel.webp" alt="" width="384" height="384" data-wheel draggable="false"><span class="crank__arm" data-turn><img src="/art/crank_arm.webp" alt="" width="252" height="91" draggable="false"></span>
         </div>
         <div class="desk__text"><p class="dial__force" id="force2">Calm</p><p class="keys">On a keyboard, hold W for wind and R for rain, and tap T for thunder.</p></div>
-        <div class="desk__acts"><button class="act" id="holdrain" type="button" aria-pressed="false">Rain</button><button class="act" id="hitthunder" type="button">Thunder</button><button class="act act--quiet" id="auto" type="button" aria-pressed="false">Play it for me</button></div>
+        <div class="desk__acts"><button class="act plate" id="holdrain" type="button" aria-pressed="false"><small>hold</small> Rain</button><button class="act plate" id="hitthunder" type="button"><small>hit</small> Thunder</button><button class="act act--quiet" id="auto" type="button" aria-pressed="false">Play it for me</button></div>
       </div>
     </div>
   </section>
@@ -132,8 +133,8 @@
   <div class="credits__in">
     <h2>How it was made</h2>
     <div class="credits__cols">
-      <p>Every piece on this stage began as a flat sheet of paint texture, generated on one computer with Z-Image-Turbo. The waves, letters, ship and machines were then drawn, torn and shaded in code from those sheets. The sound is made in your browser from noise and a few oscillators. Nothing was recorded.</p>
-      <p>Set in Bodoni Moda (SIL Open Font License). Built with GSAP, Lenis (MIT) and a small WebGL sprite renderer written for this page. Z-Image-Turbo is released under Apache 2.0.</p>
+      <p>Every piece on this stage began as a flat sheet of paint texture, generated on one computer with <span class="nb">Z-Image-Turbo</span>. The waves, letters, ship and machines were then drawn, torn and shaded in code from those sheets. The sound is made in your browser from noise and a few oscillators. Nothing was recorded.</p>
+      <p>Set in Bodoni Moda (SIL Open Font License). Built with GSAP, Lenis (MIT) and a small WebGL sprite renderer written for this page. <span class="nb">Z-Image-Turbo</span> is released under Apache 2.0.</p>
     </div>
     <h3>Where the facts come from</h3>
     <ul>

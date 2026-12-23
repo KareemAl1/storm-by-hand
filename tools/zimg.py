@@ -1,12 +1,13 @@
-"""Queue Z-Image-Turbo int8 stills on the local ComfyUI. Usage: python zimg.py jobs.json outdir"""
-import json, sys, time, urllib.request as u, urllib.parse as p, pathlib
+"""Queue Z-Image-Turbo stills on a local ComfyUI. Usage: python zimg.py jobs.json outdir
+ZIMG_GRAPH is the text-to-image graph, saved from ComfyUI in API format; the node numbers below are the ones in that graph."""
+import json, os, sys, time, urllib.request as u, urllib.parse as p, pathlib
 H = "http://127.0.0.1:8188"
-g = json.load(open("D:/AI/model_tests_20261218/api/_z_int8.json"))["data"]["prompt"]
+g = json.load(open(os.environ["ZIMG_GRAPH"]))["data"]["prompt"]
 jobs = json.load(open(sys.argv[1])); out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 get = lambda path: u.urlopen(H + path, timeout=30).read()
 q = json.loads(get("/queue"))
 if q["queue_running"] or q["queue_pending"]:
-    sys.exit("ComfyUI is busy with another session's job; not queueing")
+    sys.exit("ComfyUI is busy with another job; not queueing")
 for j in jobs:
     for seed in j["seeds"]:
         g["57:27"]["inputs"]["text"] = j["prompt"]

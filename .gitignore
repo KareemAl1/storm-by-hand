@@ -3,5 +3,12 @@ dist/
 art/raw/
 shots/
 tools/.venv/
-concepts/raw/
-concepts/node_modules/
+
+# working notes and early concepts, kept on the computer they were made on
+CLAUDE.md
+WORKLOG.md
+CONCEPTS.md
+REFERENCES.md
+concepts/
+portfolio/NOTES.md
+portfolio/hero.png
