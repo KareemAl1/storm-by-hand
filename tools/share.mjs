@@ -1,0 +1,7 @@
+// The picture people see when a link to the site is pasted: the stage itself in a near gale, title and all. Makes eight to
+// choose from in shots/share; copy the best one to public/share.jpg. node tools/share.mjs [url]
+import { chromium } from 'playwright-core'; import { mkdirSync, writeFileSync } from 'node:fs'; mkdirSync('shots/share', { recursive: true });
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--mute-audio'] }), p = await (await b.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })).newPage();
+await p.goto((process.argv[2] || 'http://127.0.0.1:4322/') + '#debug'); await p.waitForSelector('.is-loaded'); await p.addStyleTag({ content: 'main,footer,.switches,.skip{visibility:hidden!important}.stage{background:none!important}' });
+await p.evaluate(() => { __storm.wind.auto = 9; }); await p.waitForTimeout(3500); const half = await (await b.newContext()).newPage();
+for (let i = 0; i < 8; i++) { const shot = (await p.screenshot()).toString('base64'); writeFileSync(`shots/share/${i}.jpg`, Buffer.from(await half.evaluate(async (s) => { const c = document.createElement('canvas'); c.width = 1200; c.height = 630; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(await createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob()), 0, 0, 1200, 630); return c.toDataURL('image/jpeg', .84).split(',')[1]; }, shot), 'base64')); await p.waitForTimeout(500); } await b.close();

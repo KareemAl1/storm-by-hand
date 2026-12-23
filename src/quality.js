@@ -21,6 +21,8 @@ export function createQuality(change, soft) {
 // Without a card the processor paints every dot, and a big screen has too many for that. So there are two sizes: one that keeps up
 // while things move, when nobody can count the dots, and every dot the screen has as soon as they settle. BUDGET is a safe first
 // guess for the moving one; after that it follows what the frames really take. A screen of ordinary size never needs either.
+// RESTING is the softest the settled picture ever gets.
+export const RESTING = .8;
 const BUDGET = 2.5e6, GOAL = .0185, TASTE = 24;
 function withoutCard(change) {
   let rest = 1, move = 1, resting = true, first = true, n = 0, sum = 0, top = 1, calm = 0, still = 0, level = 1;
@@ -30,9 +32,9 @@ function withoutCard(change) {
     size(dots) { if (dots > 0) { const v = Math.min(1, Math.sqrt(BUDGET / dots)); if (first || v < move) move = Math.max(.4, v); first = false; } },   // dots: how many a full picture has
     frame(raw, busy) {
       still = busy ? 0 : still + raw; const was = resting; resting = still > .3; if (was !== resting) { n = sum = 0; show(); return; }
-      if (raw > .12) return; sum += raw; if (++n < TASTE) return; const mean = sum / n; n = sum = 0;
+      if (raw > .4) return; sum += raw; if (++n < TASTE) return; const mean = sum / n; n = sum = 0;
       // at rest sharp comes before smooth: the picture hardly moves, so it softens a little only when it would crawl, and comes back
-      if (resting) { if (mean > .06 && rest > .8) { rest = Math.max(.8, rest * .9); show(); } else if (rest < 1 && mean < .044) { rest = Math.min(1, rest / .9); show(); } return; }
+      if (resting) { if (mean > .06 && rest > RESTING) { rest = Math.max(RESTING, rest * .9); show(); } else if (rest < 1 && mean < .044) { rest = Math.min(1, rest / .9); show(); } return; }
       if (mean > GOAL) { calm = 0; if (move > .4) { top = move * .97; move = Math.max(.4, move * Math.max(.75, Math.sqrt(GOAL * .9 / mean))); show(); } }
       else if (++calm > 8 && move < top) { calm = 0; move = Math.min(top, move * 1.06); show(); }
     },

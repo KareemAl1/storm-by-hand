@@ -6,7 +6,7 @@ R = pathlib.Path(__file__).resolve().parents[1]; S = R / "art/sprites"; P = R / 
 def go(f):
     d = P / f.name
     if "all" not in sys.argv and d.exists() and d.stat().st_mtime >= f.stat().st_mtime and (M / f.name).exists(): return
-    shutil.copy2(f, d); im = Image.open(f); im.resize((max(1, im.width * 3 // 4), max(1, im.height * 3 // 4)), Image.LANCZOS).save(M / f.name, quality=80, alpha_quality=85, method=5, exact=True)
+    shutil.copy2(f, d); im = Image.open(f); im.resize((max(1, im.width * 3 // 4), max(1, im.height * 3 // 4)), Image.LANCZOS).save(M / f.name, quality=80 + 3 * (R / f"tools/seen/{f.stem}.png").exists(), alpha_quality=85, method=6, exact=True)
 with ThreadPoolExecutor(6) as ex: list(ex.map(go, S.glob("*.webp")))
 for f in (S / "l").glob("*.webp"):
     if f.stem != "bill": shutil.copy2(f, B / f.name)          # the bill is never shown larger than it is drawn

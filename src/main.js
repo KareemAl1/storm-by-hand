@@ -6,7 +6,7 @@ import { drawSea, letBolt, hideBolt, settleSea, seaSprites } from './sea.js';
 import { house, shakeHouse, stepHouse } from './house.js';
 import { drawWind, windHit, drawRain, stepRain, rainHit, rain, drawFall, drawIron, stepIron, ironHit, iron, clap, drawRun, stepRun, clearOf, roll, run, machineSprites } from './machines.js';
 import { chooseMotion, isCalm, onMotion } from './motion.js';
-import { createQuality } from './quality.js';
+import { createQuality, RESTING } from './quality.js';
 import { clamp, step, quiet, corner, shake, isNarrow } from './scenery.js';
 import { mountCrank } from './crank.js';
 import { wind, stepWind, scrollTurn, toSpeed, NAMES } from './wind.js';
@@ -26,8 +26,8 @@ const ids = ['sea', 'wind', 'rain', 'thunder', 'run', 'dennis', 'play', 'bill', 
 const place = (el, r) => Object.assign(el.style, { left: `${r.x / u}px`, top: `${r.y / u}px`, width: `${r.w / u}px`, height: `${r.h / u}px` });
 const copyBox = {}, hub = {}; let words = [];
 // three sizes of the same drawings: phones, ordinary screens, and big or dense ones. A narrow window with a mouse is
-// no phone, and a page that loads out of sight can report a tiny screen, so neither size is believed alone. Tablets and small machines keep the middle size, because the large one takes about half a gigabyte of graphics memory
-const small = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight, screen.width, screen.height) < 600, big = () => !small && S?.most >= 8192 && Math.max(innerHeight, screen.height) * (devicePixelRatio || 1) > 1300 && matchMedia('(pointer: fine)').matches && (navigator.deviceMemory ?? 8) >= 8 && !navigator.connection?.saveData;
+// no phone, and a page that loads out of sight can report a tiny screen, so neither size is believed alone. Tablets and small machines keep the middle size, because the large one takes about half a gigabyte of graphics memory. So does a small processor that has to paint without a card, unless the screen is so dense that the softer picture it settles for would still show the difference
+const small = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight, screen.width, screen.height) < 600, big = () => !small && S?.most >= 8192 && Math.max(innerHeight, screen.height) * (devicePixelRatio || 1) * (S.soft && navigator.hardwareConcurrency < 8 ? RESTING : 1) > 1300 && matchMedia('(pointer: fine)').matches && (navigator.deviceMemory ?? 8) >= 8 && !navigator.connection?.saveData;
 // the screen can change under an open page: dragged to a sharper monitor, or loaded out of sight and shown later
 let tier = small ? 'm' : big() ? 'l' : '', arrived = false, ratio = devicePixelRatio;
 const dots = (h) => Math.min(devicePixelRatio || 1, small ? 2 : Math.max(1, 2200 / h)) * quality.level, size = () => { const h = $('.stage').clientHeight; S?.resize(innerWidth, h, dots(h), true); dirty = 3; }, quality = createQuality(size, S?.soft);
@@ -114,7 +114,7 @@ function frame(time) {
   if (!ready || !S.ok || document.hidden) return;
   if (still) { const f = Math.round(wind.force); if (f !== pose) { pose = f; dirty = 3; } if (house.down !== (house.v === 1) || rain.grab !== null || rain.key != null || Math.abs(iron.v) > 5 || rain.level > .02 || wind.drag || wind.hold) dirty = 3; if (dirty-- <= 0) { dirty = 0; return; } }
   // if the machine cannot keep up, draw fewer dots before dropping frames. Decided before the painting starts, because a change wipes the canvas
-  if (loaded.run) quality.frame(raw, dY !== 0 || wind.force > 4.5 || !!show.tl || iron.grab !== null || Math.abs(iron.v) > 120 || rain.grab !== null || house.v > 0);
+  if (arrived && (S.soft || !coming)) quality.frame(raw, dY !== 0 || wind.force > 4.5 || !!show.tl || iron.grab !== null || Math.abs(iron.v) > 120 || rain.grab !== null || house.v > 0);
   const o = { still, t: time };
   { const next = { sea: E.wind.enter, wind: E.rain.enter, rain: E.iron.enter, thunder: E.run.enter, run: 0, dennis: E.play.enter, play: at('bill').enter * 2 }, me = { sea: 1, wind: E.wind.enter, rain: E.rain.enter, thunder: E.iron.enter, run: E.run.enter, dennis: 1, play: E.play.enter }; for (const id in settled) { const s = me[id] > .97 && next[id] < .03; if (s !== settled[id]) { settled[id] = s; document.getElementById(id).classList.toggle('is-set', s); } } const thin = isNarrow(W); for (const id in next) { const over = id === 'run' || id === 'play' || (thin && id === 'rain');   // words are never see-through for long: they come when their flat is behind them and go before the next one arrives. These ones travel up past their machine, so they wait until they are clear of it
       const v = me[id] ? (Math.min(1 - step(.03, .13, next[id]), me[id] >= 1 ? 1 : over ? step(.84, .92, me[id]) : step(.62, .7, me[id]))).toFixed(2) : '0'; if (fades[id] !== v) { fades[id] = v; views[id].style.opacity = v; } } }
@@ -144,12 +144,17 @@ onMotion((calm, flip) => {
 $('#motion').addEventListener('click', () => chooseMotion(!still));
 $('#fullplease').addEventListener('click', () => { chooseMotion(false); $('#motion').focus({ preventScroll: true }); });
 
-/* ---- load: the sea first, each machine after ---- */
+/* ---- load: the sea first. The machines are two screens further down, so they wait for the first scroll, and somebody who only looks in never downloads them ---- */
 const times = (n, t) => t === 'm' ? .75 : !t ? 1 : n.startsWith('flat_') ? 2.8 : n === 'sky' ? 1.875 : 5 / 3;
-const load = async (n) => { const t = tier, r = await fetch(`/art/${t && `${t}/`}${n}.webp`); if (!r.ok) throw Error(n); S.upload(n, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply' }), times(n, t)); dirty = 3; };
+const asked = new Set(); let coming = 0;   // pictures still on their way: with a card, those slow frames say nothing about drawing speed
+// one more try after a dropped connection
+const get = (u) => fetch(u).catch(() => new Promise((ok) => { setTimeout(ok, 1500); }).then(() => fetch(u)));
+const load = async (n) => { asked.add(n); coming++; try { await bring(n); } finally { coming--; } }, bring = async (n) => { const t = tier, r = await get(`/art/${t && `${t}/`}${n}.webp${__ART__}`); if (!r.ok) throw Error(n); const img = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply' }); if (t !== tier && S.tex[n]) return; S.upload(n, img, times(n, t)); dirty = 3; };
 // swap in the large drawings one at a time; each small one stays up until its replacement is ready
-async function sharpen() { if (tier || !arrived || !big()) return; tier = 'l'; for (const n of new Set([...seaSprites, ...Object.values(machineSprites).flat()])) await load(n).catch(() => {}); }
-if (S) (async () => { fit(); await Promise.all(seaSprites.map(load)); ready = true; root.classList.add('is-ready'); dirty = 3; for (const k of ['wind', 'rain', 'iron', 'run']) { await Promise.all(machineSprites[k].map(load)); loaded[k] = true; dirty = 3; } root.classList.add('is-loaded'); arrived = true; sharpen(); if (want) make().catch(() => { making = null; }); })().catch(() => { S.ok = false; root.classList.add('no-gl'); });
+async function sharpen() { if (tier || !arrived || !big()) return; tier = 'l'; for (const n of [...asked]) await load(n).catch(() => {}); }
+const debug = import.meta.env.DEV || location.hash === '#debug', scrolled = () => new Promise((go) => { const see = () => { if (scrollY > 8) { removeEventListener('scroll', see); go(); } }; addEventListener('scroll', see, { passive: true }); see(); });
+if (S) (async () => { fit(); await Promise.all(seaSprites.map(load)); ready = true; root.classList.add('is-ready'); dirty = 3; arrived = true; sharpen(); if (want) make().catch(() => { making = null; });
+  if (!debug) await scrolled(); for (const k of ['wind', 'rain', 'iron', 'run']) { await Promise.all(machineSprites[k].map(load)); loaded[k] = true; dirty = 3; } root.classList.add('is-loaded'); })().catch(() => { S.ok = false; root.classList.add('no-gl'); });
 new ResizeObserver(() => fit()).observe(document.body); addEventListener('resize', () => { fit(); sharpen(); }); document.fonts?.ready.then(fit);
 gsap.ticker.add(frame);
-if (import.meta.env.DEV || location.hash === '#debug') window.__storm = { wind, S, lenis: pager, rain, iron, run, box, show, auto, house, strike, get loud() { return loud; }, get sound() { return sound; }, get tier() { return tier; }, quality };
+if (debug) window.__storm = { wind, S, lenis: pager, rain, iron, run, box, show, auto, house, strike, get loud() { return loud; }, get sound() { return sound; }, get tier() { return tier; }, quality };

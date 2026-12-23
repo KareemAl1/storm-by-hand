@@ -89,6 +89,13 @@ def finish(rgb, sdf, rng, edge=14.0, rough=5.0, fine=1.6, cut=False, light=(-.75
 def poly_sdf(pts, H, W):
     im = Image.new("L", (W, H)); ImageDraw.Draw(im).polygon([tuple(p) for p in pts], fill=255); m = np.asarray(im) > 0
     return (nd.distance_transform_edt(m) - nd.distance_transform_edt(~m)).astype(np.float32)
+def plain(im, name):
+    """leave the parts of a wave that never reach the stage (tools/seen.py) in one soft colour: same picture, about half the download"""
+    f = ROOT / f"tools/seen/{name}.png"
+    if not f.exists(): return im
+    q = im.width / 2560; m = Image.open(f).convert("L").resize(im.size, Image.BICUBIC).filter(ImageFilter.MaxFilter(2 * round(4 * q) + 1)).filter(ImageFilter.GaussianBlur(5 * q))
+    m = m.point(lambda v: min(255, v * 2)); rgb = im.convert("RGB"); soft = rgb.resize((max(2, im.width // 160), max(2, im.height // 160)), Image.BOX).resize(im.size, Image.BICUBIC)
+    out = Image.composite(rgb, soft, m); out.putalpha(im.getchannel("A")); return out
 def save(name, rgba, ss=1.0, q=84):
     """bleed colour under the alpha edge, shrink from supersampled size, save webp + return size"""
     a = rgba[..., 3]; idx = nd.distance_transform_edt(a < 200, return_distances=False, return_indices=True)
@@ -97,6 +104,7 @@ def save(name, rgba, ss=1.0, q=84):
     if ss != 1: im = im.resize((round(im.width / ss), round(im.height / ss)), Image.LANCZOS)
     if BIG:                                                    # the paint sheets are at their limit here, so give the brush marks their bite back
         al = im.getchannel('A'); im = im.convert('RGB').filter(ImageFilter.UnsharpMask(1.6, 90, 1)); im.putalpha(al)
-    im.save(SPR / f"{name}.webp", quality=q, alpha_quality=88, method=5, exact=True)
+    trim = (ROOT / f"tools/seen/{name}.png").exists(); im = plain(im, name)
+    im.save(SPR / f"{name}.webp", quality=q + 3 * trim, alpha_quality=88, method=5 + trim, exact=True)   # a trimmed picture needs a little more quality for the same sharpness
     if not BIG: im.save(RAW / f"_{name}.png")
     return im.size

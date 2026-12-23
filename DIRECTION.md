@@ -54,6 +54,7 @@ a torn edge stays in view at the far side, on purpose.
 
 ## Sharpness
 - The drawings come in three sizes with identical shapes: phones, ordinary screens, and big or dense screens (2 dots per stage unit).
+  A first screen downloads the sea only; the machines come with the first scroll. Parts of a wave that can never be seen are plain colour.
 - The tooth of the card is drawn by the renderer at the screen's own resolution, stuck to each piece, so paper looks like paper at any size.
 - The canvas gives up dots only when that makes a slow machine faster, and takes them back afterwards (`src/quality.js`).
 - Without graphics acceleration the browser paints everything on the processor. The page notices at start-up, presses the tooth into the

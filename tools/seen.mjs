@@ -1,0 +1,20 @@
+// Proves that the parts of the waves left plain by tools/seen.py never show: paints them magenta, plays the opening and the whole
+// finale at eight shapes of window, and looks for magenta in every frame it can catch. node tools/seen.mjs [url]
+import { chromium } from 'playwright-core'; import { readFileSync } from 'node:fs';
+const url = process.argv[2] || 'http://127.0.0.1:4321/', names = ['far', 'mid', 'crest', 'second', 'front', 'fore'], maps = Object.fromEntries(names.map((n) => [n, readFileSync(new URL(`./seen/${n}.png`, import.meta.url)).toString('base64')]));
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--mute-audio'] }); let bad = 0;
+const shapes = [[1440, 810], [1720, 720], [1024, 768], [2400, 400], [768, 1024], [390, 844], [844, 390], [320, 900]].map(([w, h]) => ({ w, h }));
+// prove the test itself: with every wave magenta all over it must find plenty
+await Promise.all([{ ...shapes[0], all: true }, ...shapes].map(async ({ w, h, all }) => {
+  const m = Math.min(w, h) < 600 && w < 900, p = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: m, hasTouch: m })).newPage(); await p.goto(`${url}#debug`); await p.waitForSelector('.is-loaded', { timeout: 60000 });
+  await p.evaluate(async ([maps, all]) => { const S = window.__storm.S, dir = { m: 'm/', l: 'l/' }[window.__storm.tier] || '', get = async (u) => createImageBitmap(await (await fetch(u)).blob());
+    for (const n in maps) { const art = await get(`/art/${dir}${n}.webp`), map = await get(`data:image/png;base64,${maps[n]}`), k = new OffscreenCanvas(map.width, map.height).getContext('2d'); k.drawImage(map, 0, 0); const d = k.getImageData(0, 0, map.width, map.height); for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = all || !d.data[i] ? 255 : 0; d.data[i] = d.data[i + 2] = 255; d.data[i + 1] = 0; } k.putImageData(d, 0, 0);
+      const c = new OffscreenCanvas(art.width, art.height).getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(art, 0, 0); c.globalCompositeOperation = 'source-atop'; c.drawImage(k.canvas, 0, 0, art.width, art.height); S.upload(n, await createImageBitmap(c.canvas, { premultiplyAlpha: 'premultiply' })); }
+    const cv = S.gl.canvas, look = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }), F = window.__found = { frames: 0, most: 0, at: '' };
+    const see = () => { look.canvas.width = cv.width; look.canvas.height = cv.height; look.drawImage(cv, 0, 0); const d = look.getImageData(0, 0, cv.width, cv.height).data; let n = 0, first = -1; for (let i = 0; i < d.length; i += 4) if (d[i] > 40 && d[i + 2] > 40 && d[i + 1] * 2.2 < Math.min(d[i], d[i + 2])) { n++; if (first < 0) first = i / 4; } F.frames++; if (n > F.most) { F.most = n; F.at = `${first % cv.width},${first / cv.width | 0} wind ${window.__storm.wind.force.toFixed(1)} scroll ${scrollY | 0}`; } requestAnimationFrame(see); }; requestAnimationFrame(see);
+  }, [maps, !!all]);
+  const wind = (v) => p.evaluate((v) => { window.__storm.wind.auto = v; }, v), go = (id, q) => p.evaluate(([id, q]) => { const r = document.getElementById(id).getBoundingClientRect(), y = r.top + scrollY + q * Math.max(0, r.height - innerHeight); window.__storm.lenis.scrollTo(y, { immediate: true, force: true }); scrollTo(0, y); }, [id, q]);
+  for (const v of [0, 6, 12, 20, 34, 34, 3]) { await wind(v); await p.waitForTimeout(all ? 400 : 3500); } await wind(0); let down = 0;
+  if (!all) { await go('play', .4); await p.waitForTimeout(800); await p.click('#auto'); for (let i = 0; i < 110; i++) { await p.waitForTimeout(250); down = Math.max(down, await p.evaluate(() => window.__storm.house.v)); } }
+  const f = await p.evaluate(() => window.__found), ok = all ? f.most > 5000 : f.most === 0 && f.frames > 200 && down === 1; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', `${w}x${h}`.padEnd(9), all ? 'all magenta, must be found:' : `backcloth fell: ${down === 1}`, JSON.stringify(f));
+})); await b.close(); process.exit(bad ? 1 : 0);

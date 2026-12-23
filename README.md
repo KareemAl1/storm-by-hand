@@ -56,7 +56,24 @@ and the sound. GSAP keeps the clock and Lenis smooths the scroll. The rain grain
 hidden is painted twice, presses the paper grain into each piece once, and on large screens uses fewer dots while things move and all of
 them when they settle.
 
+**The download** is about 0.9 MB for the first screen on a phone, 1.7 MB on an ordinary computer screen and 4.3 MB on a 4K one. There are three sets
+of drawings, and each visitor gets the smallest one their screen can show. The machines come with the first scroll. About half of every
+wave is always behind another wave or outside the picture, so those parts are left plain, which halves the size of the waves.
+[`tools/seen.py`](tools/seen.py) works out which parts, and [`tools/seen.mjs`](tools/seen.mjs) paints them magenta and checks that no
+magenta ever reaches the screen.
+
 The design notes, with colours, type sizes and motion rules, are in [`DIRECTION.md`](DIRECTION.md).
+
+## Put it online
+
+`npm run build` writes the finished site to `dist`. It is plain files, made to sit at the root of its own address.
+
+On Vercel, import the repository and keep the suggested settings. A shared link needs the full address to show its picture. A build on Vercel
+knows that address by itself, as long as system environment variables are switched on in the project settings. For a domain of your own or
+another host, fill in `SITE` at the top of [`vite.config.js`](vite.config.js). [`vercel.json`](vercel.json) lets browsers keep the
+drawings, code and fonts for a year, so a second visit downloads almost nothing. The drawings carry a stamp of their contents, so a changed one is fetched again.
+
+The picture itself is [`public/share.jpg`](public/share.jpg), and `node tools/share.mjs` takes new ones.
 
 ## Checks
 
@@ -67,6 +84,7 @@ cases, such as a lost graphics context, a middle-button drag or a window moved t
 npm start                                                   # leave this running
 node tools/play.mjs http://localhost:4322/                  # everything, with the graphics card
 node tools/play.mjs http://localhost:4322/ sheet,storm nocard  # some of it, painted by the processor
+node tools/seen.mjs http://localhost:4322/                  # the parts of the waves left plain never show
 node tools/listen.mjs                                       # how loud a visit is, scene by scene (needs ffmpeg)
 ```
 
@@ -75,7 +93,7 @@ These need Chrome installed. They have been run on Windows with Chrome only.
 ## Credits
 
 - Typeface: [Bodoni Moda](https://github.com/indestructible-type/Bodoni), SIL Open Font License 1.1. The cut-out letters are drawn from it too
-- [GSAP](https://gsap.com), under its [standard "no charge" licence](https://gsap.com/standard-license)
+- [GSAP](https://gsap.com), under its own [standard licence](https://gsap.com/standard-license). It is free to use, but it is not open source
 - [Lenis](https://github.com/darkroomengineering/lenis), MIT
 - [Vite](https://vite.dev), MIT, and [Playwright](https://playwright.dev), Apache 2.0, for building and testing
 - Paint textures generated with Z-Image-Turbo, whose weights are Apache 2.0
